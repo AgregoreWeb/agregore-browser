@@ -9,7 +9,6 @@ import createGeminiHandler from './gemini-protocol.js'
 import createBTHandler from './bt-protocol.js'
 import createMagnetHandler from './magnet-protocol.js'
 import createRawHTTPSHandler from './raw-http-protocol.js'
-import createWeb3Handler from './web3-protocol.js'
 import createDIDHandler from './did-protocol.js'
 
 /** @import { LocalSiteTracker } from '../localsites.js' */
@@ -47,7 +46,6 @@ const {
   ssbOptions,
   hyperOptions,
   hyperHttpOptions,
-  web3Options,
   btOptions,
   didOptions
 } = Config
@@ -69,7 +67,6 @@ export function registerPrivileges () {
     { scheme: 'bittorrent', privileges: P2P_PRIVILEGES },
     { scheme: 'bt', privileges: P2P_PRIVILEGES },
     { scheme: 'ssb', privileges: P2P_PRIVILEGES },
-    { scheme: 'web3', privileges: P2P_PRIVILEGES },
     { scheme: 'agregore', privileges: BROWSER_PRIVILEGES },
     { scheme: 'browser', privileges: BROWSER_PRIVILEGES },
     { scheme: 'magnet', privileges: LOW_PRIVILEGES },
@@ -87,7 +84,6 @@ export function setAsDefaultProtocolClient () {
   app.setAsDefaultProtocolClient('gemini')
   app.setAsDefaultProtocolClient('bittorrent')
   app.setAsDefaultProtocolClient('bt')
-  app.setAsDefaultProtocolClient('web3')
 }
 
 /**
@@ -154,11 +150,6 @@ export async function setupProtocols (session, tracker) {
 
   const { handler: rawHTTPSHandler } = await createRawHTTPSHandler()
   sessionProtocol.handle('https+raw', rawHTTPSHandler)
-
-  console.log('Regisyering web3 handlers')
-  const { handler: web3Handler } = await createWeb3Handler(web3Options)
-  sessionProtocol.handle('web3', web3Handler)
-  globalProtocol.handle('web3', web3Handler)
 
   const didHandler = await createDIDHandler(didOptions)
   sessionProtocol.handle('did', didHandler)
