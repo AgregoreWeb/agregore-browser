@@ -75,7 +75,7 @@ Wanna help out? Try your hand at one of the [open issues](https://github.com/Agr
 - Save files from pages (any protocol, right click it)
 - Set as default browser (click Set As Default in the menu bar (`ALT`))
 - Set as default Torrent handler (click Set as Default Torrent in the menu bar (`ALT`))
-- Auto-convert SSB sigils and BitTorrent magnet links to proper URLs.
+- Auto-convert BitTorrent magnet links to proper URLs.
 - Configure whether the menu bar should be visible by default (edit .agregorerc `autoHideMenuBar` property)
 
 ## Docs

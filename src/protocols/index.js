@@ -3,7 +3,6 @@ import Config from '../config.js'
 
 import createHyperHandler from './hyper-protocol.js'
 import createHyperHttpHandler from './hyper-http-protocol.js'
-import createSsbHandler from './ssb-protocol.js'
 import createBrowserHandler from './browser-protocol.js'
 import createGeminiHandler from './gemini-protocol.js'
 import createBTHandler from './bt-protocol.js'
@@ -43,7 +42,6 @@ const LOW_PRIVILEGES = {
 }
 
 const {
-  ssbOptions,
   hyperOptions,
   hyperHttpOptions,
   btOptions,
@@ -66,7 +64,6 @@ export function registerPrivileges () {
 
     { scheme: 'bittorrent', privileges: P2P_PRIVILEGES },
     { scheme: 'bt', privileges: P2P_PRIVILEGES },
-    { scheme: 'ssb', privileges: P2P_PRIVILEGES },
     { scheme: 'agregore', privileges: BROWSER_PRIVILEGES },
     { scheme: 'browser', privileges: BROWSER_PRIVILEGES },
     { scheme: 'magnet', privileges: LOW_PRIVILEGES },
@@ -80,7 +77,6 @@ export function setAsDefaultProtocolClient () {
   app.setAsDefaultProtocolClient('agregore')
   app.setAsDefaultProtocolClient('hyper')
   app.setAsDefaultProtocolClient('hyper+http')
-  app.setAsDefaultProtocolClient('ssb')
   app.setAsDefaultProtocolClient('gemini')
   app.setAsDefaultProtocolClient('bittorrent')
   app.setAsDefaultProtocolClient('bt')
@@ -117,12 +113,6 @@ export async function setupProtocols (session, tracker) {
   onCloseHandlers.push(closeHyperHttp)
   sessionProtocol.handle('hyper+http', hyperHttpProtocolHandler)
   globalProtocol.handle('hyper+http', hyperHttpProtocolHandler)
-
-  console.log('Registering ssb handlers')
-
-  const { handler: ssbProtocolHandler } = await createSsbHandler(ssbOptions, session)
-  sessionProtocol.handle('ssb', ssbProtocolHandler)
-  globalProtocol.handle('ssb', ssbProtocolHandler)
 
   console.log('Registering gemini handlers')
 

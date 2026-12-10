@@ -1,6 +1,5 @@
 /* global HTMLElement, CustomEvent, customElements */
 
-const { looksLikeLegacySSB, convertLegacySSB: makeSSB } = require('ssb-fetch')
 const WEB_SEARCH_QUERY_PARAM = /%s/gi
 
 class OmniBox extends HTMLElement {
@@ -55,9 +54,7 @@ class OmniBox extends HTMLElement {
       let url = rawURL
 
       if (!isURL(rawURL)) {
-        if (looksLikeLegacySSB(rawURL)) {
-          url = makeSSB(rawURL)
-        } else if (isBareLocalhost(rawURL)) {
+        if (isBareLocalhost(rawURL)) {
           url = makeHttp(rawURL)
         } else if (looksLikeDomain(rawURL)) {
           url = makeHttps(rawURL)
@@ -190,9 +187,6 @@ class OmniBox extends HTMLElement {
 
     if (isURL(query)) {
       finalItems.push(this.makeNavItem(query, `Go to ${query}`))
-    } else if (looksLikeLegacySSB(query)) {
-      const url = makeSSB(query)
-      finalItems.push(this.makeNavItem(url, `Go to ${url}`))
     } else if (isBareLocalhost(query)) {
       finalItems.push(this.makeNavItem(makeHttp(query), `Go to http://${query}`))
     } else if (looksLikeDomain(query)) {

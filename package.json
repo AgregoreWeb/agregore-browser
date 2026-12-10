@@ -22,7 +22,6 @@
       "bundle-markdown.js",
       "bundle-json.js",
       "bundle-gemini.js",
-      "bundle-ssb.js",
       "extension-agregore-*/",
       "version.js"
     ]
@@ -95,13 +94,6 @@
           "magnet",
           "bittorrent",
           "bt"
-        ],
-        "role": "Viewer"
-      },
-      {
-        "name": "SecureScuttlebutt",
-        "schemes": [
-          "ssb"
         ],
         "role": "Viewer"
       }
@@ -212,7 +204,6 @@
     "rc": "^1.2.8",
     "sanitize-filename": "^1.6.3",
     "scoped-fs": "^1.4.1",
-    "semver": "^7.5.2",
-    "ssb-fetch": "^1.5.2"
+    "semver": "^7.5.2"
   }
 }
