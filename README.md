@@ -21,8 +21,6 @@ Wanna help out? Try your hand at one of the [open issues](https://github.com/Agr
 
 [Watch the intro video from Dat Conference](https://www.youtube.com/watch?v=TnYKvOQB0ts&list=PL7sG5SCUNyeYx8wnfMOUpsh7rM_g0w_cu&index=14)  
 
-[Intro to IPFS interface from IPFS meetup](https://youtu.be/kI9Issf3MNc?t=1606)
-
 [5 minute overview from Dweb meetup](https://archive.org/embed/dweb-meetup-dec-2020-dweb-lightning-talks?start=4212)
 
 [Decentralized Web - Bloom Fireside](https://www.youtube.com/watch?v=gHrul4jEHvs)
@@ -77,7 +75,7 @@ Wanna help out? Try your hand at one of the [open issues](https://github.com/Agr
 - Save files from pages (any protocol, right click it)
 - Set as default browser (click Set As Default in the menu bar (`ALT`))
 - Set as default Torrent handler (click Set as Default Torrent in the menu bar (`ALT`))
-- Auto-convert SSB sigils, BitTorrent magnet links, `/ipfs/Qm` paths, and `/ipns/` paths to proper URLs.
+- Auto-convert SSB sigils and BitTorrent magnet links to proper URLs.
 - Configure whether the menu bar should be visible by default (edit .agregorerc `autoHideMenuBar` property)
 
 ## Docs

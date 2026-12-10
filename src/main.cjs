@@ -34,10 +34,7 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'https+raw', privileges: P2P_PRIVILEGES },
   { scheme: 'hyper', privileges: P2P_PRIVILEGES },
   { scheme: 'gemini', privileges: P2P_PRIVILEGES },
-  { scheme: 'ipfs', privileges: P2P_PRIVILEGES },
-  { scheme: 'ipns', privileges: P2P_PRIVILEGES },
-  { scheme: 'ipld', privileges: P2P_PRIVILEGES },
-  { scheme: 'pubsub', privileges: P2P_PRIVILEGES },
+
   { scheme: 'bittorrent', privileges: P2P_PRIVILEGES },
   { scheme: 'bt', privileges: P2P_PRIVILEGES },
   { scheme: 'ssb', privileges: P2P_PRIVILEGES },

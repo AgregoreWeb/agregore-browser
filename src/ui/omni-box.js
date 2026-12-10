@@ -1,11 +1,6 @@
 /* global HTMLElement, CustomEvent, customElements */
 
 const { looksLikeLegacySSB, convertLegacySSB: makeSSB } = require('ssb-fetch')
-const { CID } = require('multiformats/cid')
-
-const IPNS_PREFIX = '/ipns/'
-const IPFS_PREFIX = '/ipfs/'
-
 const WEB_SEARCH_QUERY_PARAM = /%s/gi
 
 class OmniBox extends HTMLElement {
@@ -62,10 +57,6 @@ class OmniBox extends HTMLElement {
       if (!isURL(rawURL)) {
         if (looksLikeLegacySSB(rawURL)) {
           url = makeSSB(rawURL)
-        } else if (looksLikeIPFS(rawURL)) {
-          url = makeIPFS(rawURL)
-        } else if (looksLikeIPNS(rawURL)) {
-          url = makeIPNS(rawURL)
         } else if (isBareLocalhost(rawURL)) {
           url = makeHttp(rawURL)
         } else if (looksLikeDomain(rawURL)) {
@@ -202,12 +193,6 @@ class OmniBox extends HTMLElement {
     } else if (looksLikeLegacySSB(query)) {
       const url = makeSSB(query)
       finalItems.push(this.makeNavItem(url, `Go to ${url}`))
-    } else if (looksLikeIPNS(query)) {
-      const url = makeIPNS(query)
-      finalItems.push(this.makeNavItem(url, `Go to ${url}`))
-    } else if (looksLikeIPFS(query)) {
-      const url = makeIPFS(query)
-      finalItems.push(this.makeNavItem(url, `Go to ${url}`))
     } else if (isBareLocalhost(query)) {
       finalItems.push(this.makeNavItem(makeHttp(query), `Go to http://${query}`))
     } else if (looksLikeDomain(query)) {
@@ -342,29 +327,6 @@ function looksLikeDomain (string) {
 
 function isBareLocalhost (string) {
   return string.match(/^localhost(:[0-9]+)?\/?$/)
-}
-
-function looksLikeIPFS (string) {
-  return string.startsWith(IPFS_PREFIX)
-}
-
-function makeIPFS (path) {
-  const sections = path.slice(IPFS_PREFIX.length).split('/')
-  const cid = sections[0]
-  if (cid.startsWith('Qm')) {
-    const parsed = CID.parse(cid)
-    sections[0] = parsed.toV1().toString()
-  }
-  const final = sections.join('/')
-  return `ipfs://${final}`
-}
-
-function looksLikeIPNS (string) {
-  return string.startsWith(IPNS_PREFIX)
-}
-
-function makeIPNS (path) {
-  return `ipns://${path.slice(IPNS_PREFIX.length)}`
 }
 
 customElements.define('omni-box', OmniBox)

@@ -40,8 +40,6 @@ export default async function createHandler () {
       const packagesToRender = [
         'hypercore-fetch',
         'hyper-sdk',
-        'js-ipfs-fetch',
-        'ipfs-core',
         'bt-fetch',
         'gun-fetch',
         'gemini-fetch'

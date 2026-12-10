@@ -4,7 +4,6 @@ import Config from '../config.js'
 import createHyperHandler from './hyper-protocol.js'
 import createHyperHttpHandler from './hyper-http-protocol.js'
 import createSsbHandler from './ssb-protocol.js'
-import createIPFSHandler from './ipfs-protocol.js'
 import createBrowserHandler from './browser-protocol.js'
 import createGeminiHandler from './gemini-protocol.js'
 import createBTHandler from './bt-protocol.js'
@@ -45,7 +44,6 @@ const LOW_PRIVILEGES = {
 }
 
 const {
-  ipfsOptions,
   ssbOptions,
   hyperOptions,
   hyperHttpOptions,
@@ -67,10 +65,7 @@ export function registerPrivileges () {
     { scheme: 'hyper+http', privileges: P2P_PRIVILEGES },
     { scheme: 'hyper', privileges: P2P_PRIVILEGES },
     { scheme: 'gemini', privileges: P2P_PRIVILEGES },
-    { scheme: 'ipfs', privileges: P2P_PRIVILEGES },
-    { scheme: 'ipns', privileges: P2P_PRIVILEGES },
-    { scheme: 'ipld', privileges: P2P_PRIVILEGES },
-    { scheme: 'pubsub', privileges: P2P_PRIVILEGES },
+
     { scheme: 'bittorrent', privileges: P2P_PRIVILEGES },
     { scheme: 'bt', privileges: P2P_PRIVILEGES },
     { scheme: 'ssb', privileges: P2P_PRIVILEGES },
@@ -90,10 +85,6 @@ export function setAsDefaultProtocolClient () {
   app.setAsDefaultProtocolClient('hyper+http')
   app.setAsDefaultProtocolClient('ssb')
   app.setAsDefaultProtocolClient('gemini')
-  app.setAsDefaultProtocolClient('ipfs')
-  app.setAsDefaultProtocolClient('ipns')
-  app.setAsDefaultProtocolClient('ipld')
-  app.setAsDefaultProtocolClient('pubsub')
   app.setAsDefaultProtocolClient('bittorrent')
   app.setAsDefaultProtocolClient('bt')
   app.setAsDefaultProtocolClient('web3')
@@ -142,22 +133,6 @@ export async function setupProtocols (session, tracker) {
   const { handler: geminiProtocolHandler } = await createGeminiHandler()
   sessionProtocol.handle('gemini', geminiProtocolHandler)
   globalProtocol.handle('gemini', geminiProtocolHandler)
-
-  console.log('Registering IPFS handlers')
-
-  const {
-    handler: ipfsProtocolHandler,
-    close: closeIPFS
-  } = await createIPFSHandler(ipfsOptions, session, tracker)
-  onCloseHandlers.push(closeIPFS)
-  sessionProtocol.handle('ipfs', ipfsProtocolHandler)
-  globalProtocol.handle('ipfs', ipfsProtocolHandler)
-  sessionProtocol.handle('ipns', ipfsProtocolHandler)
-  globalProtocol.handle('ipns', ipfsProtocolHandler)
-  sessionProtocol.handle('ipld', ipfsProtocolHandler)
-  globalProtocol.handle('ipld', ipfsProtocolHandler)
-  sessionProtocol.handle('pubsub', ipfsProtocolHandler)
-  globalProtocol.handle('pubsub', ipfsProtocolHandler)
 
   console.log('Registering bittorrent handlers')
 

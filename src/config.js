@@ -21,7 +21,6 @@ const isMac = process.platform === 'darwin'
 
 const USER_DATA = app.getPath('userData')
 const DEFAULT_EXTENSIONS_DIR = path.join(USER_DATA, 'extensions')
-const DEFAULT_IPFS_DIR = path.join(USER_DATA, 'ipfs')
 const DEFAULT_HYPER_DIR = path.join(USER_DATA, 'hyper')
 // const DEFAULT_SSB_DIR = path.join(USER_DATA, 'ssb')
 const DEFAULT_BT_DIR = path.join(USER_DATA, 'bt')
@@ -152,35 +151,6 @@ const Config = RC('agregore', {
   defaultPage: DEFAULT_PAGE,
   autoHideMenuBar: false,
   searchProvider: DEFAULT_SEARCH_PROVIDER,
-
-  // All options here: https://github.com/ipfs/js-ipfs/blob/master/docs/CONFIG.md
-  ipfsOptions: {
-    repo: DEFAULT_IPFS_DIR,
-    silent: true,
-    preload: {
-      enabled: false
-    },
-    config: {
-      Ipns: {
-        UsePubsub: true
-      },
-      Pubsub: {
-        Enabled: true
-      },
-      Addresses: {
-        API: '/ip4/127.0.0.1/tcp/2473',
-        Gateway: '/ip4/127.0.0.1/tcp/2474',
-        Swarm: [
-          '/ip4/0.0.0.0/tcp/2475',
-          '/ip6/::/tcp/2475',
-          '/ip4/0.0.0.0/udp/2475/quic',
-          '/ip6/::/udp/2475/quic'
-        ]
-      },
-      // We don't need a gateway running. 🤷
-      Gateway: null
-    }
-  },
 
   // All options here: https://github.com/datproject/sdk/#const-hypercore-hyperdrive-resolvename-keypair-derivesecret-registerextension-close--await-sdkopts
   hyperOptions: {
