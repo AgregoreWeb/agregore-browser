@@ -23,4 +23,4 @@ If your distro supports it, the following might work as a more permanent solutio
 sudo sysctl kernel.unprivileged_userns_clone=1
 ```
 
-If the solutions above don't work for some reason, you can always run Electron with the `--no-sandbox` flag, although this is definitely [not recommended](https://www.electronjs.org/docs/api/sandbox-option) when loading untrusted web content.
+If the solutions above don't work for some reason, you can always run Electron with the `--no-sandbox` flag, although this is definitely [not recommended](https://www.electronjs.org/docs/latest/tutorial/sandbox) when loading untrusted web content.
