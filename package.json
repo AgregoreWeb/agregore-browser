@@ -33,7 +33,11 @@
       "build/*",
       "src/**/*",
       "src/*",
-      "node_modules/**/*",
+      "node_modules/@roamhq/**",
+      "node_modules/ed25519-supercop/**",
+      "node_modules/sodium-native/**",
+      "node_modules/rocksdb-native/**",
+      "node_modules/fs-native-extensions/**",
       "package.json"
     ],
     "fileAssociations": [
