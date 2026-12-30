@@ -191,12 +191,12 @@ export function attachContextMenus ({ window, createWindow, extensions, Menu = E
       : [
           new MenuItem({
             label: 'Back',
-            enabled: wc.canGoBack(),
+            enabled: wc.navigationHistory.canGoBack(),
             click: () => wc.goBack()
           }),
           new MenuItem({
             label: 'Forward',
-            enabled: wc.canGoForward(),
+            enabled: wc.navigationHistory.canGoForward(),
             click: () => wc.goForward()
           }),
           new MenuItem({

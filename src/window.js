@@ -584,8 +584,8 @@ export class Window extends EventEmitter {
   emitNavigate (url, isMainFrame) {
     if (!isMainFrame) return
     if (IS_DEBUG) console.log('Navigating', url)
-    const canGoBack = this.web.canGoBack()
-    const canGoForward = this.web.canGoForward()
+    const canGoBack = this.web.navigationHistory.canGoBack()
+    const canGoForward = this.web.navigationHistory.canGoForward()
 
     this.send('navigating', url)
     this.send('history-buttons-change', { canGoBack, canGoForward })
