@@ -5,8 +5,8 @@ import mime from 'mime'
 import ScopedFS from 'scoped-fs'
 
 import { version, dependencies as packageDependencies } from '../version.js'
-import Config from '../config.js'
 
+/** @type {Array<(path: string) => string>} */
 const CHECK_PATHS = [
   (path) => path,
   (path) => path + 'index.html',
@@ -22,11 +22,17 @@ const pagesPath = fileURLToPath(pagesURL)
 
 const fs = new ScopedFS(pagesPath)
 
-export default async function createHandler () {
+/**
+ * @param {import('../config.js').ConfigData} config
+ */
+export default async function createHandler (config) {
   return { handler: protocolHandler, close }
 
   function close () {}
 
+  /**
+   * @param {Request} req
+   */
   async function protocolHandler (req) {
     const { url } = req
 
@@ -45,9 +51,10 @@ export default async function createHandler () {
         'gemini-fetch'
       ]
 
+      /** @type {Record<string, string>} */
       const dependencies = {}
       for (const name of packagesToRender) {
-        dependencies[name] = packageDependencies[name]
+        dependencies[name] = /** @type {Record<string, string>} */ (packageDependencies)[name]
       }
 
       const aboutInfo = {
@@ -71,8 +78,8 @@ export default async function createHandler () {
       const status = 200
 
       const themes = Object
-        .keys(Config.theme)
-        .map((name) => `  --ag-theme-${name}: ${Config.theme[name]};`)
+        .keys(config.theme)
+        .map((name) => `  --ag-theme-${name}: ${config.theme[name]};`)
         .join('\n')
 
       const body = `
@@ -166,6 +173,9 @@ ${themes}
   }
 }
 
+/**
+ * @param {string} path
+ */
 async function resolveFile (path) {
   for (const toTry of CHECK_PATHS) {
     const tryPath = toTry(path)
@@ -174,9 +184,12 @@ async function resolveFile (path) {
   throw new Error('Not Found')
 }
 
+/**
+ * @param {string} path
+ */
 function exists (path) {
   return new Promise((resolve, reject) => {
-    fs.stat(path, (err, stat) => {
+    fs.stat(path, /** @type {(err: NodeJS.ErrnoException | null, stat: import('node:fs').Stats) => void} */ (err, stat) => {
       if (err) {
         if (err.code === 'ENOENT') resolve(false)
         else reject(err)
@@ -186,6 +199,9 @@ function exists (path) {
 }
 
 class NodeReadableToWebReadable extends ReadableStream {
+  /**
+   * @param {import('node:stream').Readable} nodeReadable
+   */
   constructor (nodeReadable) {
     super({
       start (controller) {

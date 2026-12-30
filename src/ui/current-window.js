@@ -41,6 +41,9 @@ window.getCurrentWindow = function getCurrentWindow () {
       return this.invoke('focus')
     }
 
+    /**
+     * @param {string} url
+     */
     async loadURL (url) {
       return this.invoke('loadURL', url)
     }
@@ -49,6 +52,10 @@ window.getCurrentWindow = function getCurrentWindow () {
       return this.invoke('getURL')
     }
 
+    /**
+     * @param {string} value
+     * @param {import('electron').FindInPageOptions} opts
+     */
     async findInPage (value, opts) {
       return this.invoke('findInPage', value, opts)
     }
@@ -57,10 +64,17 @@ window.getCurrentWindow = function getCurrentWindow () {
       return this.invoke('stopFindInPage')
     }
 
+    /**
+     * @param {Electron.Rectangle} rect
+     */
     async setBounds (rect) {
       return this.invoke('setBounds', rect)
     }
 
+    /**
+     * @param {string} query
+     * @param {number} [limit]
+     */
     async * searchHistory (query, limit = 8) {
       // Open iterator, get back an id
       // Invoke next until done
@@ -76,10 +90,17 @@ window.getCurrentWindow = function getCurrentWindow () {
       return this.invoke('listExtensionActions')
     }
 
+    /**
+     * @param {string} id
+     */
     async clickExtensionAction (id) {
       return this.invoke('clickExtensionAction', id)
     }
 
+    /**
+     * @param {string} name
+     * @param {...unknown} args
+     */
     async invoke (name, ...args) {
       return ipcRenderer.invoke(`agregore-window-${name}`, ...args)
     }

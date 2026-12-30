@@ -1,8 +1,8 @@
 import {
-  BrowserWindow,
-  BrowserView,
-  ipcMain,
-  app
+  BrowserWindow as ElectronBrowserWindow,
+  BrowserView as ElectronBrowserView,
+  ipcMain as ElectronIpcMain,
+  app as ElectronApp
 } from 'electron'
 import path from 'node:path'
 import EventEmitter from 'node:events'
@@ -12,15 +12,12 @@ import fs from 'fs-extra'
 import PQueue from 'p-queue'
 import delay from 'delay'
 
-import Config from './config.js'
-
 const IS_DEBUG = process.env.NODE_ENV === 'debug'
 
 const __dirname = fileURLToPath(new URL('./', import.meta.url))
 
 const MAIN_PAGE = path.join(__dirname, './ui/index.html')
 const LOGO_FILE = path.join(__dirname, './../build/icon-small.png')
-const PERSIST_FILE = path.join(app.getPath('userData'), 'lastOpened.json')
 
 const DEFAULT_SAVE_INTERVAL = 30 * 1000
 
@@ -119,17 +116,25 @@ const showQueue = new PQueue({ concurrency: 1 })
 
 /**
  * @typedef {object} WindoManagerOptions
- * @property {typeof search} [onSearch]
+ * @property {import('./config.js').ConfigData} config
+ * @property {typeof import('./history.js').search} [onSearch]
  * @property {(win: Window) => Promise<import('./extensions/index.js').ActionItem[]>} [listActions]
  * @property {string} [persistTo]
  * @property {number} [saverInterval]
+ * @property {import('electron').App} [app]
+ * @property {import('electron').IpcMain} [ipcMain]
+ * @property {typeof import('electron').BrowserWindow} [BrowserWindow]
+ * @property {typeof import('electron').BrowserView} [BrowserView]
  */
 
 /**
  * @typedef {object} WindowOptions
- * @property {typeof search} [onSearch]
+ * @property {import('./config.js').ConfigData} config
+ * @property {typeof import('./history.js').search} [onSearch]
  * @property {(win: Window) => Promise<import('./extensions/index.js').ActionItem[]>} [listActions]
- * @property {BrowserView} [view]
+ * @property {import('electron').BrowserView} [view]
+ * @property {typeof import('electron').BrowserWindow} [BrowserWindow]
+ * @property {typeof import('electron').BrowserView} [BrowserView]
  * @property {number} [width]
  * @property {number} [height]
  * @property {number} [x]
@@ -146,21 +151,42 @@ const showQueue = new PQueue({ concurrency: 1 })
  */
 
 export class WindowManager extends EventEmitter {
+  /** @type {import('electron').IpcMain} */
+  #ipcMain
+
+  /** @type {typeof import('electron').BrowserWindow} */
+  #BrowserWindow
+
+  /** @type {typeof import('electron').BrowserView} */
+  #BrowserView
+
+  /** @type {import('./config.js').ConfigData} */
+  #config
+
   /**
    *
    * @param {WindoManagerOptions} options
    */
   constructor ({
+    config,
     onSearch = DEFAULT_SEARCH,
     listActions = DEFAULT_LIST_ACTIONS,
-    persistTo = PERSIST_FILE,
-    saverInterval = DEFAULT_SAVE_INTERVAL
+    persistTo,
+    saverInterval = DEFAULT_SAVE_INTERVAL,
+    app = ElectronApp,
+    ipcMain = ElectronIpcMain,
+    BrowserWindow = ElectronBrowserWindow,
+    BrowserView = ElectronBrowserView
   } = {}) {
     super()
+    this.#config = config
+    this.#ipcMain = ipcMain
+    this.#BrowserWindow = BrowserWindow
+    this.#BrowserView = BrowserView
     this.windows = new Set()
     this.onSearch = onSearch
     this.listActions = listActions
-    this.persistTo = persistTo
+    this.persistTo = persistTo ?? path.join(app.getPath('userData'), 'lastOpened.json')
     this.saverTimer = null
     this.saverInterval = saverInterval
 
@@ -172,8 +198,11 @@ export class WindowManager extends EventEmitter {
   open (opts = {}) {
     const { onSearch, listActions } = this
     const window = new Window({
+      config: this.#config,
       onSearch,
       listActions,
+      BrowserWindow: this.#BrowserWindow,
+      BrowserView: this.#BrowserView,
       ...opts
     })
 
@@ -198,7 +227,7 @@ export class WindowManager extends EventEmitter {
    * @param {string} name Name of the method to relay
    */
   relayMethod (name) {
-    ipcMain.handle(`agregore-window-${name}`, ({ sender }, ...args) => {
+    this.#ipcMain.handle(`agregore-window-${name}`, ({ sender }, ...args) => {
       const { id } = sender
       if (IS_DEBUG) console.log('<-', id, name, '(', args, ')')
       const window = this.get(id)
@@ -373,7 +402,8 @@ export class Window extends EventEmitter {
    * @param {WindowOptions} options
    */
   constructor ({
-    url = Config.defaultPage,
+    config,
+    url = config.defaultPage,
     popup = false,
     rawFrame = false || popup,
     autoResize = false || popup,
@@ -382,8 +412,10 @@ export class Window extends EventEmitter {
     onSearch,
     listActions,
     view,
-    autoHideMenuBar = Config.autoHideMenuBar || popup,
-    searchProvider = Config.searchProvider,
+    autoHideMenuBar = config.autoHideMenuBar || popup,
+    searchProvider = config.searchProvider,
+    BrowserWindow = ElectronBrowserWindow,
+    BrowserView = ElectronBrowserView,
     ...opts
   } = {}) {
     super()
@@ -490,7 +522,7 @@ export class Window extends EventEmitter {
 
     this.web.on('dom-ready', async () => {
       if (this.web.getURL().startsWith('agregore://settings')) {
-        this.web.executeJavaScript(`window.onSettings(${JSON.stringify(Config)})`)
+        this.web.executeJavaScript(`window.onSettings(${JSON.stringify(config)})`)
       }
       const shouldInject = await this.web.executeJavaScript(`(${SHOULD_INJECT_CSS.toString()})()`, true)
         .catch(() => 0) // If we error out checking styles, try it anyway

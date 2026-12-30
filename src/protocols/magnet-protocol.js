@@ -3,6 +3,9 @@ const INFO_HASH_MATCH = /^urn:btih:([a-f0-9]{40})$/ig
 const PUBLIC_KEY_MATCH = /^urn:btpk:([a-f0-9]{64})$/ig
 
 export default async function createHandler () {
+  /**
+   * @param {Request} req
+   */
   return function magnetHandler (req) {
     try {
       const parsed = new URL(req.url)
@@ -33,6 +36,9 @@ export default async function createHandler () {
       return sendError(e.stack)
     }
 
+    /**
+     * @param {string} Location
+     */
     function sendFinal (Location) {
       return new Response('', {
         status: 308,
@@ -42,6 +48,9 @@ export default async function createHandler () {
       })
     }
 
+    /**
+     * @param {string} message
+     */
     function sendError (message) {
       return new Response(message, {
         statusCode: 400,

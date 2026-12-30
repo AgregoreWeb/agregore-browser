@@ -1,4 +1,15 @@
 /* global Response, Headers */
+
+/**
+ * A lazily-loaded fetch implementation. Some implementations (e.g. the
+ * bittorrent fetch) also expose lifecycle hooks for tearing down their client.
+ *
+ * @typedef {((request: Request) => Promise<Response>) & {
+ *   close?: () => Promise<void>,
+ *   destroy?: () => Promise<void>
+ * }} ManagedFetch
+ */
+
 export const CORS_HEADERS = [
   'Access-Control-Allow-Origin',
   'Allow-CSP-From',
@@ -7,8 +18,14 @@ export const CORS_HEADERS = [
   'Access-Control-Request-Headers'
 ]
 
+/**
+ * @param {() => Promise<ManagedFetch>} getFetch
+ * @param {import('electron').Session} session
+ */
 export default function fetchToHandler (getFetch, session) {
+  /** @type {ManagedFetch | null} */
   let hasFetch = null
+  /** @type {Promise<ManagedFetch> | null} */
   let loadingFetch = null
 
   async function load () {
@@ -39,6 +56,9 @@ export default function fetchToHandler (getFetch, session) {
 
   return { handler: protocolHandler, close }
 
+  /**
+   * @param {Request} request
+   */
   async function protocolHandler (request) {
     try {
       // Lazy load fetch implementation

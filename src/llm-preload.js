@@ -22,8 +22,15 @@ function setUpGlobal () {
     isSupported: () => globalThis._agregoreLLM.isSupported()
   }
 
+  /**
+   * @param {object} args
+   */
   function chat (args) {
     return {
+      /**
+       * @param {(value: any) => void} onResolve
+       * @param {(reason: any) => void} onReject
+       */
       then (onResolve, onReject) {
         globalThis._agregoreLLM.chat(args).then(onResolve, onReject)
       },
@@ -42,8 +49,16 @@ function setUpGlobal () {
     }
   }
 
+  /**
+   * @param {string} prompt
+   * @param {object} [args]
+   */
   function complete (prompt, args = {}) {
     return {
+      /**
+       * @param {(value: any) => void} onResolve
+       * @param {(reason: any) => void} onReject
+       */
       then (onResolve, onReject) {
         globalThis._agregoreLLM.complete(prompt, args).then(onResolve, onReject)
       },
@@ -63,14 +78,24 @@ function setUpGlobal () {
   }
 }
 
+/**
+ * @param {object} args
+ */
 async function chat (args) {
   return ipcRenderer.invoke('llm-chat', args)
 }
 
+/**
+ * @param {string} prompt
+ * @param {object} [args]
+ */
 async function complete (prompt, args = {}) {
   return ipcRenderer.invoke('llm-complete', { prompt, ...args })
 }
 
+/**
+ * @param {object} args
+ */
 async function chatStream (args) {
   const { id } = await ipcRenderer.invoke('llm-chat-stream', args)
   const localId = iteratorId++
@@ -78,6 +103,10 @@ async function chatStream (args) {
   return localId
 }
 
+/**
+ * @param {string} prompt
+ * @param {object} [args]
+ */
 async function completeStream (prompt, args = {}) {
   const { id } = await ipcRenderer.invoke('llm-complete-stream', { prompt, ...args })
   const localId = iteratorId++
@@ -85,12 +114,18 @@ async function completeStream (prompt, args = {}) {
   return localId
 }
 
+/**
+ * @param {number} localId
+ */
 async function iteratorNext (localId) {
   const id = iteratorMaps.get(localId)
   if (!id) throw new Error('Unknown iterator ID')
   return ipcRenderer.invoke('llm-iterate-next', { id })
 }
 
+/**
+ * @param {number} localId
+ */
 async function iteratorReturn (localId) {
   const id = iteratorMaps.get(localId)
   if (!id) throw new Error('Unknown iterator ID')

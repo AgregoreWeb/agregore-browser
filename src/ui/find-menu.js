@@ -22,7 +22,7 @@ class FindMenu extends HTMLElement {
     this.nextButton = this.$('.find-menu-next')
     this.hideButton = this.$('.find-menu-hide')
 
-    this.input.addEventListener('input', (e) => {
+    this.input.addEventListener('input', /** @param {Event} e */ e => {
       const { value } = this
 
       if (!value) return
@@ -30,7 +30,7 @@ class FindMenu extends HTMLElement {
       this.dispatchEvent(new CustomEvent('next', { detail: { value } }))
     })
 
-    this.input.addEventListener('keydown', ({ keyCode, shiftKey }) => {
+    this.input.addEventListener('keydown', /** @type {(e: KeyboardEvent) => void} */ ({ keyCode, shiftKey }) => {
       if (keyCode === 13) {
         const { value } = this
 
@@ -85,8 +85,14 @@ class FindMenu extends HTMLElement {
     this.input.select()
   }
 
+  /**
+   * @param {string} query
+   * @returns {any}
+   */
   $ (query) {
-    return this.querySelector(query)
+    const element = this.querySelector(query)
+    if (!element) throw new Error(`Element not found: ${query}`)
+    return element
   }
 }
 

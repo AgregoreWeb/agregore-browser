@@ -24,6 +24,7 @@ window.searchProvider = searchProvider // Used by omni-box.js
 
 if (rawFrame) nav.classList.toggle('hidden', true)
 
+/** @type {AbortController | null} */
 let searchAborter = null
 
 window.addEventListener('load', () => {
@@ -46,7 +47,7 @@ search.addEventListener('up', () => {
   currentWindow.loadURL(new URL(next, search.src).href)
 })
 
-search.addEventListener('navigate', ({ detail }) => {
+search.addEventListener('navigate', /** @type {(e: CustomEvent) => void} */ ({ detail }) => {
   const { url } = detail
 
   navigateTo(url)
@@ -57,7 +58,7 @@ search.addEventListener('unfocus', async () => {
   search.src = await currentWindow.getURL()
 })
 
-search.addEventListener('search', async ({ detail }) => {
+search.addEventListener('search', /** @type {(e: CustomEvent) => void} */ async ({ detail }) => {
   if (searchAborter) searchAborter.abort()
   searchAborter = new AbortController()
   const { signal } = searchAborter
@@ -75,11 +76,11 @@ webview.addEventListener('focus', () => {
   currentWindow.focus()
 })
 
-webview.addEventListener('resize', ({ detail: rect }) => {
+webview.addEventListener('resize', /** @type {(e: CustomEvent) => void} */ ({ detail: rect }) => {
   currentWindow.setBounds(rect)
 })
 
-currentWindow.on('navigating', (url) => {
+currentWindow.on('navigating', /** @param {string} url */ url => {
   search.src = url
   find.hide()
   if (searchAborter) searchAborter.abort()
@@ -87,7 +88,7 @@ currentWindow.on('navigating', (url) => {
 
 currentWindow.on('history-buttons-change', updateButtons)
 
-currentWindow.on('page-title-updated', (title) => {
+currentWindow.on('page-title-updated', /** @param {string} title */ title => {
   pageTitle.innerText = title + ' - Agregore Browser'
 })
 currentWindow.on('enter-html-full-screen', () => {
@@ -98,7 +99,7 @@ currentWindow.on('leave-html-full-screen', () => {
   if (!rawFrame) nav.classList.toggle('hidden', false)
   webview.emitResize()
 })
-currentWindow.on('update-target-url', async (url) => {
+currentWindow.on('update-target-url', /** @param {string} url */ async url => {
   search.showTarget(url)
 })
 currentWindow.on('browser-actions-changed', () => {
@@ -113,17 +114,17 @@ currentWindow.on('leave-full-screen', () => {
   webview.emitResize()
 })
 
-currentWindow.on('update-search-provider', (newSearchProvider) => {
+currentWindow.on('update-search-provider', /** @param {string} newSearchProvider */ newSearchProvider => {
   window.searchProvider = newSearchProvider
 })
 
-find.addEventListener('next', ({ detail }) => {
+find.addEventListener('next', /** @type {(e: CustomEvent) => void} */ ({ detail }) => {
   const { value, findNext } = detail
 
   currentWindow.findInPage(value, { findNext })
 })
 
-find.addEventListener('previous', ({ detail }) => {
+find.addEventListener('previous', /** @type {(e: CustomEvent) => void} */ ({ detail }) => {
   const { value, findNext } = detail
 
   currentWindow.findInPage(value, { forward: false, findNext })
@@ -133,15 +134,27 @@ find.addEventListener('hide', () => {
   currentWindow.stopFindInPage('clearSelection')
 })
 
+/**
+ * @param {{ canGoBack: boolean, canGoForward: boolean }} buttons
+ */
 function updateButtons ({ canGoBack, canGoForward }) {
   search.setAttribute('back', canGoBack ? 'visible' : 'hidden')
   search.setAttribute('forward', canGoForward ? 'visible' : 'hidden')
 }
 
+/**
+ * @param {string} query
+ * @returns {any}
+ */
 function $ (query) {
-  return document.querySelector(query)
+  const element = document.querySelector(query)
+  if (!element) throw new Error(`Element not found: ${query}`)
+  return element
 }
 
+/**
+ * @param {string} url
+ */
 async function navigateTo (url) {
   const currentURL = await currentWindow.getURL()
   if (currentURL === url) {

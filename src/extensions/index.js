@@ -9,11 +9,7 @@ import decompress from 'decompress'
 import { ExtendedExtensions } from 'electron-extended-webextensions'
 
 /** @import { Window } from '../window.js' */
-
-// TODO: This smells! Inject options in constructor
-import Config from '../config.js'
-
-const { dir: extensionsDir, remote } = Config.extensions
+/** @import {ConfigData} from '../config.js' */
 
 // Handle `app.asar` Electron functionality so that extensions can be referenced on the FS
 // Also note that MacOS uses `app-arm64.asar`, so we should target the first `.asar/`
@@ -37,6 +33,7 @@ const DEFAULT_EXTENSION_LIST_LOCATION = path.join(__dirname, 'builtins.json')
 
 /**
  * @typedef {object} ExtensionsOptions
+ * @property {ConfigData} config
  * @property {import('electron').Session} session
  * @property {import('../window.js').CreateWindowFN} createWindow
  * @property {UpdateBrowserActionsFN} updateBrowserActions
@@ -58,19 +55,24 @@ const DEFAULT_EXTENSION_LIST_LOCATION = path.join(__dirname, 'builtins.json')
 */
 
 export class Extensions extends EventEmitter {
+  /** @type {ConfigData} */
+  #config
+
   /**
    *
    * @param {ExtensionsOptions} options
    */
   constructor ({
+    config,
     session,
     createWindow,
     updateBrowserActions,
     builtinsLocation = DEFAULT_EXTENSION_LOCATION,
     builtinsListLocation = DEFAULT_EXTENSION_LIST_LOCATION,
-    storageLocation = extensionsDir
+    storageLocation = config.extensions.dir
   }) {
     super()
+    this.#config = config
     this.createWindow = createWindow
     this.updateBrowserActions = updateBrowserActions
     this.session = session
@@ -102,8 +104,8 @@ export class Extensions extends EventEmitter {
       onCreateTab
     })
 
-    this.extensions.browserActions.on('change', (actions) => updateBrowserActions(null, actions))
-    this.extensions.browserActions.on('change-tab', (tabId, actions) => updateBrowserActions(tabId, actions))
+    this.extensions.browserActions.on('change', /** @type {(actions: ActionItem[]) => void} */ (actions) => updateBrowserActions(null, actions))
+    this.extensions.browserActions.on('change-tab', /** @type {(tabId: number, actions: ActionItem[]) => void} */ (tabId, actions) => updateBrowserActions(tabId, actions))
   }
 
   /**
@@ -169,8 +171,8 @@ export class Extensions extends EventEmitter {
   }
 
   async loadRemote () {
-    if (!remote) return
-    for (const url of remote) {
+    if (!this.#config.extensions.remote) return
+    for (const url of this.#config.extensions.remote) {
       // TODO: Implement this for different protocols
       this.loadFromURL(url)
     }

@@ -46,8 +46,8 @@ class OmniBox extends HTMLElement {
       this.input.blur()
     })
 
-    this.form.addEventListener('submit', (e) => {
-      e.preventDefault(true)
+    this.form.addEventListener('submit', /** @param {SubmitEvent} e */ e => {
+      e.preventDefault()
 
       const rawURL = this.getURL()
 
@@ -73,7 +73,7 @@ class OmniBox extends HTMLElement {
     this.input.addEventListener('input', () => {
       this.updateOptions()
     })
-    this.input.addEventListener('keydown', ({ keyCode, key }) => {
+    this.input.addEventListener('keydown', /** @type {(e: KeyboardEvent) => void} */ ({ keyCode, key }) => {
       // Pressed down arrow
       if (keyCode === 40) this.selectNext()
 
@@ -104,7 +104,9 @@ class OmniBox extends HTMLElement {
     })
 
     // middle mouse click paste&go
-    this.input.addEventListener('paste', (e) => {
+    this.input.addEventListener('paste', /** @param {ClipboardEvent} e */ e => {
+      if (!e.clipboardData) return
+
       const url = e.clipboardData.getData('text')
 
       if (isURL(url)) {
@@ -179,6 +181,11 @@ class OmniBox extends HTMLElement {
     this.dispatchEvent(new CustomEvent('search', { detail: { query, searchID } }))
   }
 
+  /**
+   * @param {Array<{ title: string, url: string }>} results
+   * @param {string} query
+   * @param {number} searchID
+   */
   async setSearchResults (results, query, searchID) {
     if (this.lastSearch !== searchID) {
       return console.debug('Urlbar changed since query finished', this.lastSearch, searchID, query)
@@ -209,11 +216,18 @@ class OmniBox extends HTMLElement {
     this.getSelected().setAttribute('data-selected', 'selected')
   }
 
+  /**
+   * @param {{ title: string, url: string }} result
+   */
   addSearchResult ({ title, url }) {
     const item = this.makeNavItem(url, `${title} - ${url}`)
     this.options.appendChild(item)
   }
 
+  /**
+   * @param {string} url
+   * @param {string} text
+   */
   makeNavItem (url, text) {
     const element = document.createElement('button')
     element.classList.add('omni-box-nav-item')
@@ -232,6 +246,11 @@ class OmniBox extends HTMLElement {
     return ['src', 'back', 'forward']
   }
 
+  /**
+   * @param {string} name
+   * @param {string | null} oldValue
+   * @param {string} newValue
+   */
   attributeChangedCallback (name, oldValue, newValue) {
     if (name === 'src') {
       this.input.value = newValue
@@ -268,6 +287,9 @@ class OmniBox extends HTMLElement {
     this.input.classList.toggle('hidden', !show)
   }
 
+  /**
+   * @param {string} url
+   */
   showTarget (url) {
     this.targetUrl.value = url
     const inputSelected = this.input === document.activeElement
@@ -284,27 +306,48 @@ class OmniBox extends HTMLElement {
     this.input.select()
   }
 
+  /**
+   * @param {string} query
+   * @returns {any}
+   */
   $ (query) {
-    return this.querySelector(query)
+    const element = this.querySelector(query)
+    if (!element) throw new Error(`Element not found: ${query}`)
+    return element
   }
 
+  /**
+   * @param {string} rawURL
+   */
   convertURL (rawURL) {
   }
 }
 
+/**
+ * @param {string} query
+ */
 function makeHttp (query) {
   return `http://${query}`
 }
 
+/**
+ * @param {string} query
+ */
 function makeHttps (query) {
   return `https://${query}`
 }
 
+/**
+ * @param {string} query
+ */
 function makeWebSearch (query) {
   const searchProvider = window.searchProvider // Initialized in script.js
   return searchProvider.replaceAll(WEB_SEARCH_QUERY_PARAM, encodeURIComponent(query))
 }
 
+/**
+ * @param {string} string
+ */
 function isURL (string) {
   try {
     // localhost: is a valid url apparently!
@@ -315,10 +358,16 @@ function isURL (string) {
   }
 }
 
+/**
+ * @param {string} string
+ */
 function looksLikeDomain (string) {
   return !string.match(/\s/) && string.includes('.')
 }
 
+/**
+ * @param {string} string
+ */
 function isBareLocalhost (string) {
   return string.match(/^localhost(:[0-9]+)?\/?$/)
 }
