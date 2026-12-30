@@ -9,8 +9,13 @@ class OmniBox extends HTMLElement {
     this.lastSearch = 0
   }
 
+  /**
+   * The `<section>` the navigation options render into. Defined by the static
+   * markup in index.html.
+   * @returns {HTMLElement}
+   */
   get options () {
-    return document.querySelector('#' + this.getAttribute('nav-options-id'))
+    return /** @type {HTMLElement} */ (document.querySelector('#' + this.getAttribute('nav-options-id')))
   }
 
   connectedCallback () {
@@ -126,8 +131,13 @@ class OmniBox extends HTMLElement {
     return item ? item.dataset.url : this.input.value
   }
 
+  /**
+   * @returns {HTMLElement | null}
+   */
   getSelected () {
-    return (this.options.querySelector('[data-selected]') || this.options.firstElementChild)
+    return /** @type {HTMLElement | null} */ (
+      this.options.querySelector('[data-selected]') || this.options.firstElementChild
+    )
   }
 
   selectNext () {
@@ -213,7 +223,7 @@ class OmniBox extends HTMLElement {
 
     this.options.replaceChildren(...finalItems)
 
-    this.getSelected().setAttribute('data-selected', 'selected')
+    this.getSelected()?.setAttribute('data-selected', 'selected')
   }
 
   /**

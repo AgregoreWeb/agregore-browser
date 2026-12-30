@@ -104,7 +104,7 @@ const SHOW_DELAY = 200
 // Used to only show one window at a time
 const showQueue = new PQueue({ concurrency: 1 })
 
-/** @typedef {(url?:string, options?: WindowOptions) => Promise<Window>|Window} CreateWindowFN */
+/** @typedef {(url?:string, options?: OpenWindowOptions) => Promise<Window>|Window} CreateWindowFN */
 
 /**
  * @typedef {object} SavedWindowOptions
@@ -150,6 +150,13 @@ const showQueue = new PQueue({ concurrency: 1 })
  * @property {number} [openerTabId]
  */
 
+/**
+ * Options accepted by `WindowManager.open()` / {@link CreateWindowFN}. Same
+ * as {@link WindowOptions}, minus `config`, which the window manager always
+ * injects itself.
+ * @typedef {Omit<WindowOptions, 'config'>} OpenWindowOptions
+ */
+
 export class WindowManager extends EventEmitter {
   /** @type {import('electron').IpcMain} */
   #ipcMain
@@ -177,7 +184,7 @@ export class WindowManager extends EventEmitter {
     ipcMain = ElectronIpcMain,
     BrowserWindow = ElectronBrowserWindow,
     BrowserView = ElectronBrowserView
-  } = {}) {
+  }) {
     super()
     this.#config = config
     this.#ipcMain = ipcMain
@@ -195,6 +202,9 @@ export class WindowManager extends EventEmitter {
     }
   }
 
+  /**
+   * @param {OpenWindowOptions} [opts]
+   */
   open (opts = {}) {
     const { onSearch, listActions } = this
     const window = new Window({
@@ -320,7 +330,7 @@ export class WindowManager extends EventEmitter {
 
     return saved.map((info) => {
       console.log('About to open', info)
-      /** @type {WindowOptions} */
+      /** @type {OpenWindowOptions} */
       const options = {
         noFocus: true
       }
@@ -417,7 +427,7 @@ export class Window extends EventEmitter {
     BrowserWindow = ElectronBrowserWindow,
     BrowserView = ElectronBrowserView,
     ...opts
-  } = {}) {
+  }) {
     super()
 
     this.onSearch = onSearch

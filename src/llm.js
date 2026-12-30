@@ -43,10 +43,10 @@ export class LLM {
   /** @type {import('electron').IpcMain} */
   #ipcMain
 
-  /** @type {import('electron').Dialog} */
+  /** @type {import('./types.js').ElectronDialog} */
   #dialog
 
-  /** @type {((url: string) => Promise<unknown>) | null} */
+  /** @type {import('./window.js').CreateWindowFN | null} */
   #createWindow = null
 
   /** @type {boolean} */
@@ -65,7 +65,7 @@ export class LLM {
    * @param {object} deps
    * @param {ConfigData} deps.config
    * @param {import('electron').IpcMain} [deps.ipcMain]
-   * @param {import('electron').Dialog} [deps.dialog]
+   * @param {import('./types.js').ElectronDialog} [deps.dialog]
    */
   constructor ({ config, ipcMain = ElectronIpcMain, dialog = ElectronDialog }) {
     this.#config = config
@@ -113,8 +113,8 @@ export class LLM {
 
     this.#ipcMain.handle('llm-iterate-next', async (event, args) => {
       const { id } = args
-      if (!this.#inProgress.has(id)) throw new Error('Unknown Iterator')
       const iterator = this.#inProgress.get(id)
+      if (!iterator) throw new Error('Unknown Iterator')
       const { done, value } = await iterator.next()
       if (done) this.#inProgress.delete(id)
       return { done, value }
@@ -122,14 +122,16 @@ export class LLM {
 
     this.#ipcMain.handle('llm-iterate-return', async (event, args) => {
       const { id } = args
-      if (!this.#inProgress.has(id)) return
       const iterator = this.#inProgress.get(id)
-      await iterator.return()
+      if (!iterator) return
+      // `return` is optional on the AsyncIterator type but always present on
+      // the generators we store here.
+      await iterator.return?.()
     })
   }
 
   /**
-   * @param {(url: string) => Promise<unknown>} create
+   * @param {import('./window.js').CreateWindowFN} create
    */
   setCreateWindow (create) {
     this.#createWindow = create
@@ -206,10 +208,10 @@ export class LLM {
       throw new Error('Cannot use LLM, user denied help')
     }
     if (response === 0) {
-      await this.#createWindow('hyper://agregore.mauve.moe/docs/ai#setting-up-ollama')
+      await this.#createWindow?.('hyper://agregore.mauve.moe/docs/ai#setting-up-ollama')
     }
     if (response === 1) {
-      await this.#createWindow('agregore://settings#llm')
+      await this.#createWindow?.('agregore://settings#llm')
     }
   }
 

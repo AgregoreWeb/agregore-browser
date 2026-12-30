@@ -22,7 +22,7 @@ document.getElementById('find').show()
  * @param {ConfigData} options.config
  * @param {import('electron').App} [options.app]
  * @param {import('electron').Shell} [options.shell]
- * @param {import('electron').WebContents} [options.webContents]
+ * @param {import('./types.js').ElectronWebContents} [options.webContents]
  * @returns {Record<string, MenuItemConstructorOptions>}
  */
 export function createActions ({

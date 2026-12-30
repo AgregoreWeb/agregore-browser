@@ -14,12 +14,12 @@ const pageTitle = $('title')
 
 const searchParams = new URL(window.location.href).searchParams
 
-const toNavigate = searchParams.has('url') ? searchParams.get('url') : DEFAULT_PAGE
+const toNavigate = searchParams.get('url') ?? DEFAULT_PAGE
 
 const rawFrame = searchParams.get('rawFrame') === 'true'
 const noNav = searchParams.get('noNav') === 'true'
 
-const searchProvider = searchParams.has('searchProvider') ? searchParams.get('searchProvider') : DEFAULT_SEARCH_PROVIDER
+const searchProvider = searchParams.get('searchProvider') ?? DEFAULT_SEARCH_PROVIDER
 window.searchProvider = searchProvider // Used by omni-box.js
 
 if (rawFrame) nav.classList.toggle('hidden', true)
@@ -58,7 +58,7 @@ search.addEventListener('unfocus', async () => {
   search.src = await currentWindow.getURL()
 })
 
-search.addEventListener('search', /** @type {(e: CustomEvent) => void} */ async ({ detail }) => {
+search.addEventListener('search', /** @type {(e: CustomEvent) => Promise<void>} */ async ({ detail }) => {
   if (searchAborter) searchAborter.abort()
   searchAborter = new AbortController()
   const { signal } = searchAborter
@@ -131,7 +131,7 @@ find.addEventListener('previous', /** @type {(e: CustomEvent) => void} */ ({ det
 })
 
 find.addEventListener('hide', () => {
-  currentWindow.stopFindInPage('clearSelection')
+  currentWindow.stopFindInPage()
 })
 
 /**

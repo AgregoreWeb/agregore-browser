@@ -7,7 +7,8 @@ class BrowserActions extends HTMLElement {
   }
 
   async renderLatest () {
-    const current = this.current
+    // Assigned in `connectedCallback`, which always runs first.
+    const current = /** @type {CurrentWindow} */ (this.current)
 
     const actions = await current.listExtensionActions()
     this.innerHTML = ''

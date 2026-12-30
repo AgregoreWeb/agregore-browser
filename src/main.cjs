@@ -45,7 +45,7 @@ protocol.registerSchemesAsPrivileged([
 const indexFile = path.join(__dirname, 'index.js')
   .replace(`.asar${path.sep}`, `.asar.unpacked${path.sep}`)
 
-import(pathToFileURL(indexFile)).catch((e) => {
+import(pathToFileURL(indexFile).href).catch((e) => {
   console.error(e.stack)
   process.exit(1)
 })

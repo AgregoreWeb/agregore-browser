@@ -35,7 +35,9 @@
  */
 
 /**
- * @typedef {Pick<typeof import('electron').WebContents, 'getFocusedWebContents'>}
+ * The static side of `WebContents`. `webContents` (lowercase) is the exported
+ * value carrying the static members like `getFocusedWebContents`.
+ * @typedef {Pick<typeof import('electron').webContents, 'getFocusedWebContents'>}
  *   ElectronWebContents
  */
 
@@ -46,8 +48,9 @@
  */
 
 /**
- * `session` is the `Session` class; `fromPartition` / `defaultSession` are static.
- * @typedef {Pick<typeof import('electron').Session, 'fromPartition'|'defaultSession'>}
+ * `session` (lowercase) is the exported `Session` class value; `fromPartition`
+ * / `defaultSession` are its static members.
+ * @typedef {Pick<typeof import('electron').session, 'fromPartition'|'defaultSession'>}
  *   ElectronSession
  */
 

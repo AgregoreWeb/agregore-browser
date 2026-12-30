@@ -58,12 +58,12 @@ export class Browser extends ReadyResource {
    * @param {import('electron').IpcMain} [deps.ipcMain]
    * @param {import('electron').NativeTheme} [deps.nativeTheme]
    * @param {new (opts: import('./window.js').WindoManagerOptions) => WindowManager} [deps.WindowManager]
-   * @param {(opts: object) => Extensions} [deps.createExtensions]
+   * @param {(opts: import('./extensions/index.js').ExtensionsOptions) => Extensions} [deps.createExtensions]
    * @param {typeof import('./protocols/index.js')} [deps.protocols]
    * @param {typeof import('./history.js')} [deps.history]
    * @param {import('./llm.js').LLM} [deps.llm]
    * @param {import('./config.js').Config} [deps.config]
-   * @param {() => import('./localsites.js').LocalSiteTracker} [deps.createTracker]
+   * @param {(storageLocation: string) => import('./localsites.js').LocalSiteTracker} [deps.createTracker]
    * @param {(argv: string[], cwd: string) => string[]} [deps.urlsFromArgs]
    */
   constructor ({
@@ -124,7 +124,7 @@ export class Browser extends ReadyResource {
   /** @type {ElectronTray} */ #Tray
   /** @type {ElectronDialog} */ #dialog
   /** @type {new (opts: import('./window.js').WindoManagerOptions) => WindowManager} */ #WindowManager
-  /** @type {(opts: object) => Extensions} */ #createExtensions
+  /** @type {(opts: import('./extensions/index.js').ExtensionsOptions) => Extensions} */ #createExtensions
   /** @type {typeof import('./protocols/index.js')} */ #protocols
   /** @type {typeof import('./history.js')} */ #history
   /** @type {import('./llm.js').LLM} */ #llm
@@ -255,7 +255,7 @@ export class Browser extends ReadyResource {
   }
 
   /**
-   * @param {Window} window
+   * @param {import('./context-menus.js').ContextMenuTarget} window
    */
   #attachContextMenus (window) {
     attachContextMenus({ window, createWindow: this.#createWindowBound(), extensions: this.#extensions })
@@ -385,7 +385,7 @@ export class Browser extends ReadyResource {
 
     console.log('Opening saved windows')
 
-    const opened = await this.#windowManager.openSaved()
+    const opened = (await this.#windowManager?.openSaved()) ?? []
 
     const urls = this.#urlsFromArgs(process.argv.slice(1), process.cwd())
     if (urls.length) {
@@ -405,7 +405,7 @@ export class Browser extends ReadyResource {
 
   /**
    * @param {string} [url]
-   * @param {import('./window.js').WindowOptions} [options]
+   * @param {import('./window.js').OpenWindowOptions} [options]
    */
   #createWindow (url, options = {}) {
     console.log('createWindow', url, options)

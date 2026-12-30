@@ -20,7 +20,7 @@ export const CORS_HEADERS = [
 
 /**
  * @param {() => Promise<ManagedFetch>} getFetch
- * @param {import('electron').Session} session
+ * @param {import('electron').Session} [session]
  */
 export default function fetchToHandler (getFetch, session) {
   /** @type {ManagedFetch | null} */

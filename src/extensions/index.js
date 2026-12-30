@@ -91,7 +91,7 @@ export class Extensions extends EventEmitter {
      */
     async function onCreateTab ({ url, popup, openerTabId }) {
       /**
-       * @type {import('../window.js').WindowOptions}
+       * @type {import('../window.js').OpenWindowOptions}
        */
       const options = { url }
       if (popup) options.popup = true
@@ -130,7 +130,8 @@ export class Extensions extends EventEmitter {
   /**
    *
    * @param {import('electron').WebContents} webContents
-   * @param {import('electron').ContextMenuEvent} event
+   * @param {import('electron').Event} event The `event` emitted by the
+   *   `context-menu` event (the extensions lib only ever reads it, if at all)
    * @param {any} params
    * @param {any} additionalOpts
    * @returns

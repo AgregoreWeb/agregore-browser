@@ -125,7 +125,7 @@ ${themes}
       }
 
       const data = fs.createReadStream('theme/style.css')
-      const body = new NodeReadableToWebReadable(data)
+      const body = nodeReadableToWebReadable(data)
 
       return new Response(body, {
         status,
@@ -140,7 +140,7 @@ ${themes}
       const contentType = mime.getType(resolvedPath) || 'text/plain'
 
       const data = fs.createReadStream(resolvedPath)
-      const body = new NodeReadableToWebReadable(data)
+      const body = nodeReadableToWebReadable(data)
 
       const headers = {
         'Access-Control-Allow-Origin': '*',
@@ -156,7 +156,7 @@ ${themes}
       const status = 404
 
       const data = fs.createReadStream('404.html')
-      const body = new NodeReadableToWebReadable(data)
+      const body = nodeReadableToWebReadable(data)
 
       const headers = {
         'Access-Control-Allow-Origin': '*',
@@ -198,21 +198,21 @@ function exists (path) {
   })
 }
 
-class NodeReadableToWebReadable extends ReadableStream {
-  /**
-   * @param {import('node:stream').Readable} nodeReadable
-   */
-  constructor (nodeReadable) {
-    super({
-      start (controller) {
-        nodeReadable.on('data', (chunk) => {
-          controller.enqueue(chunk)
-        })
-        nodeReadable.on('end', () => {
-          controller.close()
-        })
-        nodeReadable.on('error', (err) => controller.error(err))
-      }
-    })
-  }
+/**
+ * Bridge a Node readable stream into a web `ReadableStream` for `Response`.
+ * @param {import('node:stream').Readable} nodeReadable
+ * @returns {ReadableStream}
+ */
+function nodeReadableToWebReadable (nodeReadable) {
+  return new ReadableStream({
+    start (controller) {
+      nodeReadable.on('data', (chunk) => {
+        controller.enqueue(chunk)
+      })
+      nodeReadable.on('end', () => {
+        controller.close()
+      })
+      nodeReadable.on('error', (err) => controller.error(err))
+    }
+  })
 }

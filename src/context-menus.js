@@ -5,10 +5,26 @@ import {
 } from 'electron'
 
 /**
+ * Anything we can pop a context menu over. Either one of our managed
+ * `Window`s (with a browser view) or a raw Electron `BrowserWindow` (e.g. one
+ * created via `did-create-window`).
+ * @typedef {object} ContextMenuTarget
+ * @property {import('electron').WebContents} webContents
+ * @property {import('electron').WebContents} [web]
+ * @property {import('electron').BaseWindow} [window]
+ */
+
+/**
+ * Electron's `ContextMenuParams`, plus `inputFieldType`, which Electron
+ * provides at runtime but doesn't include in its type declarations.
+ * @typedef {import('electron').ContextMenuParams & { inputFieldType?: string }} ContextMenuParamsEx
+ */
+
+/**
  * @param {object} options
- * @param {import('./window.js').Window} options.window
+ * @param {ContextMenuTarget} options.window
  * @param {import('./window.js').CreateWindowFN} options.createWindow
- * @param {import('./extensions/index.js').Extensions} [options.extensions]
+ * @param {import('./extensions/index.js').Extensions | null} [options.extensions]
  * @param {typeof ElectronMenu} [options.Menu]
  * @param {typeof ElectronMenuItem} [options.MenuItem]
  * @param {typeof ElectronClipboard} [options.clipboard]
@@ -23,7 +39,7 @@ export function attachContextMenus ({ window, createWindow, extensions, Menu = E
 
   /**
    * @param {import('electron').Event} event
-   * @param {import('electron').ContextMenuParams} params
+   * @param {ContextMenuParamsEx} params
    */
   function rawWindowContextMenu (event, params) {
     showContextMenu([
@@ -37,7 +53,7 @@ export function attachContextMenus ({ window, createWindow, extensions, Menu = E
 
   /**
    * @param {import('electron').Event} event
-   * @param {import('electron').ContextMenuParams} params
+   * @param {ContextMenuParamsEx} params
    */
   function headerContextMenu (event, params) {
     if (params.inputFieldType === 'plainText') {
@@ -51,9 +67,12 @@ export function attachContextMenus ({ window, createWindow, extensions, Menu = E
 
   /**
    * @param {import('electron').Event} event
-   * @param {import('electron').ContextMenuParams} params
+   * @param {ContextMenuParamsEx} params
    */
-  function pageContextMenu (event, params) {
+  async function pageContextMenu (event, params) {
+    // The extension group is resolved asynchronously, the others aren't.
+    const extensionItems = await extensionGroup(event, params)
+
     showContextMenu([
       navigationGroup(window.web || window.webContents, params),
       historyBufferGroup(params),
@@ -61,7 +80,7 @@ export function attachContextMenus ({ window, createWindow, extensions, Menu = E
       saveGroup(params),
       editGroup(params),
       developmentGroup(window.web || window.webContents, params),
-      extensionGroup(event, params)
+      extensionItems
     ])
   }
 
@@ -80,21 +99,23 @@ export function attachContextMenus ({ window, createWindow, extensions, Menu = E
         return group
       })
       .forEach(item => menu.append(item))
-    menu.popup(window.window)
+    menu.popup({ window: window.window })
   }
 
   /**
    * @param {import('electron').Event} event
-   * @param {import('electron').ContextMenuParams} params
-   * @returns {Promise<import('electron').MenuItem[]>}
+   * @param {ContextMenuParamsEx} params
+   * @returns {import('electron').MenuItem[] | Promise<import('electron').MenuItem[]>}
    */
   function extensionGroup (event, params) {
-    const webContents = window.web
-    return extensions.listContextMenuForEvent(webContents, event, params)
+    // Only ever invoked from `pageContextMenu`, which is only attached when
+    // the browser view exists.
+    if (!extensions || !window.web) return []
+    return extensions.listContextMenuForEvent(window.web, event, params)
   }
 
   /**
-   * @param {import('electron').ContextMenuParams} params
+   * @param {ContextMenuParamsEx} params
    * @param {boolean} [showRedo]
    */
   function historyBufferGroup ({ editFlags, isEditable }, showRedo = true) {
@@ -118,7 +139,7 @@ export function attachContextMenus ({ window, createWindow, extensions, Menu = E
   }
 
   /**
-   * @param {import('electron').ContextMenuParams} params
+   * @param {ContextMenuParamsEx} params
    * @param {boolean} [showRedo]
    */
   function editGroup ({ editFlags, isEditable, selectionText }, showRedo = true) {
@@ -162,7 +183,7 @@ export function attachContextMenus ({ window, createWindow, extensions, Menu = E
 
   /**
    * @param {import('electron').WebContents} wc
-   * @param {import('electron').ContextMenuParams} params
+   * @param {ContextMenuParamsEx} params
    */
   function navigationGroup (wc, { mediaType, isEditable }) {
     return mediaType !== 'none' || isEditable
@@ -191,7 +212,7 @@ export function attachContextMenus ({ window, createWindow, extensions, Menu = E
 
   /**
    * @param {import('electron').WebContents} wc
-   * @param {import('electron').ContextMenuParams} params
+   * @param {ContextMenuParamsEx} params
    */
   function developmentGroup (wc, { x, y }) {
     return [
@@ -199,14 +220,14 @@ export function attachContextMenus ({ window, createWindow, extensions, Menu = E
         label: 'Inspect',
         click () {
           wc.inspectElement(x, y)
-          if (wc.isDevToolsOpened()) wc.devToolsWebContents.focus()
+          if (wc.isDevToolsOpened()) wc.devToolsWebContents?.focus()
         }
       })
     ]
   }
 
   /**
-   * @param {import('electron').ContextMenuParams} params
+   * @param {ContextMenuParamsEx} params
    */
   function linkGroup ({ linkURL, linkText, selectionText, frameURL, pageURL }) {
     const items = []
@@ -243,7 +264,7 @@ export function attachContextMenus ({ window, createWindow, extensions, Menu = E
   }
 
   /**
-   * @param {import('electron').ContextMenuParams} params
+   * @param {ContextMenuParamsEx} params
    */
   function saveGroup ({ srcURL }) {
     return !srcURL.length
@@ -265,6 +286,6 @@ export function attachContextMenus ({ window, createWindow, extensions, Menu = E
    * @param {import('electron').BrowserWindow} [browserWindow]
    */
   async function saveAs (link, browserWindow) {
-    await window.web.downloadURL(link)
+    await window.web?.downloadURL(link)
   }
 }
