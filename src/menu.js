@@ -1,11 +1,17 @@
-import { Menu, app } from 'electron'
+import { Menu as ElectronMenu, app as ElectronApp } from 'electron'
 
 const isMac = process.platform === 'darwin'
 
 /**
  * @param {Record<string, import('electron').MenuItemConstructorOptions>} actions
+ * @param {object} [deps]
+ * @param {import('electron').Menu} [deps.Menu]
+ * @param {import('electron').App} [deps.app]
  */
-export function registerMenu (actions) {
+export function registerMenu (actions, {
+  Menu = ElectronMenu,
+  app = ElectronApp
+} = {}) {
   const {
     OpenDevTools,
     ViewHistory,

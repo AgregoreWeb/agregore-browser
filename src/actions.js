@@ -1,12 +1,10 @@
-import { app, shell, webContents } from 'electron'
+import { app as ElectronApp, shell as ElectronShell, webContents as ElectronWebContents } from 'electron'
 import fs from 'fs-extra'
 import * as history from './history.js'
-import Config from './config.js'
 
 /** @import {MenuItemConstructorOptions, BrowserWindow, BaseWindow} from 'electron' */
+/** @import {ConfigData} from './config.js' */
 /** @typedef {NonNullable<MenuItemConstructorOptions['click']>} MenuAction */
-
-const { accelerators, extensions } = Config
 
 const FOCUS_URL_BAR_SCRIPT = `
 document.getElementById('search').showInput()
@@ -21,11 +19,20 @@ document.getElementById('find').show()
  *
  * @param {object} options
  * @param {import('./window.js').CreateWindowFN} options.createWindow
+ * @param {ConfigData} options.config
+ * @param {import('electron').App} [options.app]
+ * @param {import('electron').Shell} [options.shell]
+ * @param {import('electron').WebContents} [options.webContents]
  * @returns {Record<string, MenuItemConstructorOptions>}
  */
 export function createActions ({
-  createWindow
+  createWindow,
+  config,
+  app = ElectronApp,
+  shell = ElectronShell,
+  webContents = ElectronWebContents
 }) {
+  const { accelerators, extensions } = config
   return {
     OpenDevTools: {
       label: 'Open Dev Tools',

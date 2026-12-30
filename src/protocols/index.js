@@ -1,5 +1,4 @@
-import { app, protocol as globalProtocol } from 'electron'
-import Config from '../config.js'
+import { app as ElectronApp, protocol as ElectronProtocol } from 'electron'
 
 import createHyperHandler from './hyper-protocol.js'
 import createHyperHttpHandler from './hyper-http-protocol.js'
@@ -41,13 +40,6 @@ const LOW_PRIVILEGES = {
   corsEnabled: true
 }
 
-const {
-  hyperOptions,
-  hyperHttpOptions,
-  btOptions,
-  didOptions
-} = Config
-
 /** @type {(() => Promise<void>|void)[]} */
 const onCloseHandlers = []
 
@@ -55,8 +47,11 @@ export async function close () {
   await Promise.all(onCloseHandlers.map((handler) => handler()))
 }
 
-export function registerPrivileges () {
-  globalProtocol.registerSchemesAsPrivileged([
+/**
+ * @param {import('electron').Protocol} [protocol]
+ */
+export function registerPrivileges (protocol = ElectronProtocol) {
+  protocol.registerSchemesAsPrivileged([
     { scheme: 'https+raw', privileges: P2P_PRIVILEGES },
     { scheme: 'hyper+http', privileges: P2P_PRIVILEGES },
     { scheme: 'hyper', privileges: P2P_PRIVILEGES },
@@ -71,7 +66,10 @@ export function registerPrivileges () {
   ])
 }
 
-export function setAsDefaultProtocolClient () {
+/**
+ * @param {import('electron').App} [app]
+ */
+export function setAsDefaultProtocolClient (app = ElectronApp) {
   console.log('Setting as default handlers')
 
   app.setAsDefaultProtocolClient('agregore')
@@ -86,15 +84,24 @@ export function setAsDefaultProtocolClient () {
  * Set up protocols on a given session
  * @param {import('electron').Session} session
  * @param {LocalSiteTracker} tracker
+ * @param {import('../config.js').ConfigData} config
+ * @param {import('electron').Protocol} [protocol]
  */
-export async function setupProtocols (session, tracker) {
+export async function setupProtocols (session, tracker, config, protocol = ElectronProtocol) {
+  const {
+    hyperOptions,
+    hyperHttpOptions,
+    btOptions,
+    didOptions
+  } = config
+
   const { protocol: sessionProtocol } = session
 
-  const { handler: browserProtocolHandler } = await createBrowserHandler()
+  const { handler: browserProtocolHandler } = await createBrowserHandler(config)
   sessionProtocol.handle('agregore', browserProtocolHandler)
-  globalProtocol.handle('agregore', browserProtocolHandler)
+  protocol.handle('agregore', browserProtocolHandler)
   sessionProtocol.handle('browser', browserProtocolHandler)
-  globalProtocol.handle('browser', browserProtocolHandler)
+  protocol.handle('browser', browserProtocolHandler)
 
   console.log('Registering hyper handlers')
 
@@ -104,7 +111,7 @@ export async function setupProtocols (session, tracker) {
   } = await createHyperHandler(hyperOptions, session, tracker)
   onCloseHandlers.push(closeHyper)
   sessionProtocol.handle('hyper', hyperProtocolHandler)
-  globalProtocol.handle('hyper', hyperProtocolHandler)
+  protocol.handle('hyper', hyperProtocolHandler)
 
   const {
     handler: hyperHttpProtocolHandler,
@@ -112,13 +119,13 @@ export async function setupProtocols (session, tracker) {
   } = await createHyperHttpHandler(hyperHttpOptions, session)
   onCloseHandlers.push(closeHyperHttp)
   sessionProtocol.handle('hyper+http', hyperHttpProtocolHandler)
-  globalProtocol.handle('hyper+http', hyperHttpProtocolHandler)
+  protocol.handle('hyper+http', hyperHttpProtocolHandler)
 
   console.log('Registering gemini handlers')
 
   const { handler: geminiProtocolHandler } = await createGeminiHandler()
   sessionProtocol.handle('gemini', geminiProtocolHandler)
-  globalProtocol.handle('gemini', geminiProtocolHandler)
+  protocol.handle('gemini', geminiProtocolHandler)
 
   console.log('Registering bittorrent handlers')
 
@@ -128,13 +135,13 @@ export async function setupProtocols (session, tracker) {
   } = await createBTHandler(btOptions, session)
   onCloseHandlers.push(closeBT)
   sessionProtocol.handle('bittorrent', btHandler)
-  globalProtocol.handle('bittorrent', btHandler)
+  protocol.handle('bittorrent', btHandler)
   sessionProtocol.handle('bt', btHandler)
-  globalProtocol.handle('bt', btHandler)
+  protocol.handle('bt', btHandler)
 
   const magnetHandler = await createMagnetHandler()
   sessionProtocol.handle('magnet', magnetHandler)
-  globalProtocol.handle('magnet', magnetHandler)
+  protocol.handle('magnet', magnetHandler)
 
   console.log('Registering raw HTTPS handler')
 
@@ -143,5 +150,5 @@ export async function setupProtocols (session, tracker) {
 
   const didHandler = await createDIDHandler(didOptions)
   sessionProtocol.handle('did', didHandler)
-  globalProtocol.handle('did', didHandler)
+  protocol.handle('did', didHandler)
 }

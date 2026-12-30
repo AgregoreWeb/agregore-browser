@@ -1,5 +1,5 @@
 import cenc from 'compact-encoding'
-import { ipcMain } from 'electron'
+import { ipcMain as ElectronIpcMain } from 'electron'
 import path from 'path'
 import RocksDB from 'rocksdb-native'
 import { fileURLToPath } from 'url'
@@ -25,8 +25,9 @@ const __dirname = fileURLToPath(new URL('./', import.meta.url))
 
 /**
  * @param {LocalSiteTracker} tracker
+ * @param {import('electron').IpcMain} [ipcMain]
  */
-export function registerSiteTrackerRPC (tracker) {
+export function registerSiteTrackerRPC (tracker, ipcMain = ElectronIpcMain) {
   ipcMain.handle('sites-list', async () => {
     return tracker.list()
   })
