@@ -5,13 +5,13 @@
   "main": "src/main.cjs",
   "type": "module",
   "scripts": {
-    "test": "npm run lint",
+    "test": "node --test \"test/**/*.test.js\"",
     "start": "electron .",
     "debug": "env NODE_ENV=debug electron --trace-uncaught .",
     "builder": "electron-builder build --publish never",
     "builder-all": "electron-builder build -mwl",
     "lint": "eslint --fix && tsc --noEmit",
-    "preversion": "npm run test",
+    "preversion": "npm run lint && npm run test",
     "postinstall": "npm run postversion && npm run download-extensions",
     "download-extensions": "node ./download-extensions.js",
     "postversion": "node ./update-versions.js"
