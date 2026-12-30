@@ -5,7 +5,7 @@ const isMac = process.platform === 'darwin'
 /**
  * @param {Record<string, import('electron').MenuItemConstructorOptions>} actions
  * @param {object} [deps]
- * @param {import('electron').Menu} [deps.Menu]
+ * @param {import('./types.js').ElectronMenu} [deps.Menu]
  * @param {import('electron').App} [deps.app]
  */
 export function registerMenu (actions, {
@@ -36,10 +36,11 @@ export function registerMenu (actions, {
     EditConfigFile
   } = actions
 
+  /** @type {import('electron').MenuItemConstructorOptions[]} */
   const template = [
     // { role: 'appMenu' }
     ...(isMac
-      ? [{
+      ? /** @type {import('electron').MenuItemConstructorOptions[]} */ ([{
           label: app.name,
           submenu: [
             { role: 'about' },
@@ -52,13 +53,13 @@ export function registerMenu (actions, {
             { type: 'separator' },
             { role: 'quit' }
           ]
-        }]
+        }])
       : []),
     // { role: 'fileMenu' }
     {
       label: 'File',
       submenu: [
-        isMac ? { role: 'close' } : { role: 'quit' },
+        { role: isMac ? 'close' : 'quit' },
         OpenDevTools,
         ViewHistory,
         ViewLocalSites,
@@ -76,7 +77,7 @@ export function registerMenu (actions, {
         { role: 'copy' },
         { role: 'paste' },
         ...(isMac
-          ? [
+          ? /** @type {import('electron').MenuItemConstructorOptions[]} */ ([
               { role: 'pasteAndMatchStyle' },
               { role: 'delete' },
               { role: 'selectAll' },
@@ -88,12 +89,12 @@ export function registerMenu (actions, {
                   { role: 'stopspeaking' }
                 ]
               }
-            ]
-          : [
+            ])
+          : /** @type {import('electron').MenuItemConstructorOptions[]} */ ([
               { role: 'delete' },
               { type: 'separator' },
               { role: 'selectAll' }
-            ])
+            ]))
       ]
     },
     // { role: 'viewMenu' }
@@ -109,9 +110,9 @@ export function registerMenu (actions, {
         FocusURLBar,
         FindInPage,
         { type: 'separator' },
-        { role: 'resetzoom' },
-        { role: 'zoomin' },
-        { role: 'zoomout' },
+        { role: 'resetZoom' },
+        { role: 'zoomIn' },
+        { role: 'zoomOut' },
         { type: 'separator' },
         { role: 'togglefullscreen' }
       ]
@@ -126,15 +127,15 @@ export function registerMenu (actions, {
         { role: 'minimize' },
         { role: 'zoom' },
         ...(isMac
-          ? [
+          ? /** @type {import('electron').MenuItemConstructorOptions[]} */ ([
               { type: 'separator' },
               { role: 'front' },
               { type: 'separator' },
               { role: 'window' }
-            ]
-          : [
-              { role: 'close' }
             ])
+          : /** @type {import('electron').MenuItemConstructorOptions[]} */ ([
+              { role: 'close' }
+            ]))
       ]
     },
     {
@@ -150,7 +151,6 @@ export function registerMenu (actions, {
     }
   ]
 
-  /// / @ts-ignore
   const menu = Menu.buildFromTemplate(template)
   Menu.setApplicationMenu(menu)
 }

@@ -53,7 +53,7 @@ export default async function createHandler () {
      */
     function sendError (message) {
       return new Response(message, {
-        statusCode: 400,
+        status: 400,
         headers: {
           'content-type': 'text/html'
         }
