@@ -548,12 +548,30 @@ export class Window extends EventEmitter {
       }
     })
 
-    this.web.once('dom-ready', () => {
+    // Show the window as soon as there is something worth seeing. The page's
+    // dom-ready is the fast path, but we also need fallbacks: a navigation
+    // that fails outright, a renderer that dies, or content that never
+    // commits at all (e.g. a protocol handler that stalls) would otherwise
+    // leave the window permanently invisible.
+    let shown = false
+    const showWindow = () => {
+      if (shown) return
+      shown = true
       showQueue.add(async () => {
         await this.window.show()
         await delay(SHOW_DELAY)
       })
+    }
+
+    this.web.once('dom-ready', showWindow)
+    this.web.once('did-fail-load', (event, errorCode, errorDesc, validatedURL, isMainFrame) => {
+      // Only main-frame failures count; -3 is an aborted navigation.
+      if (!isMainFrame || errorCode === -3) return
+      showWindow()
     })
+    this.web.once('render-process-gone', showWindow)
+    // Final fallback: the frame chrome is ready even if page content stalls.
+    this.window.webContents.once('dom-ready', showWindow)
     this.window.on('close', () => {
       // @ts-ignore It exists! Fixed a memory leak.
       this.web.destroy()
