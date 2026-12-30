@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>omni-box fixture</title>
+  <script>
+    // Set before the module loads so makeWebSearch can read it.
+    window.searchProvider = 'https://search.example/?q=%s'
+  </script>
+  <script type="module" src="../../src/ui/omni-box.js"></script>
+</head>
+<body>
+  <omni-box id="search" nav-options-id="nav-options"></omni-box>
+  <section class="nav-options" id="nav-options" aria-live="polite"></section>
+</body>
+</html>

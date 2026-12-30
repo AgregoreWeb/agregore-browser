@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test \"test/**/*.test.js\"",
+    "test:electron": "xvfb-run --auto-servernum electron --no-sandbox test/electron/omni-box.electron.js",
     "start": "electron .",
     "debug": "env NODE_ENV=debug electron --trace-uncaught .",
     "builder": "electron-builder build --publish never",
