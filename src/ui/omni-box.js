@@ -1,6 +1,13 @@
 /* global HTMLElement, CustomEvent, customElements */
 
-const WEB_SEARCH_QUERY_PARAM = /%s/gi
+import {
+  makeHttp,
+  makeHttps,
+  makeWebSearch,
+  isURL,
+  looksLikeDomain,
+  isBareLocalhost
+} from './url-utils.js'
 
 class OmniBox extends HTMLElement {
   constructor () {
@@ -64,7 +71,7 @@ class OmniBox extends HTMLElement {
         } else if (looksLikeDomain(rawURL)) {
           url = makeHttps(rawURL)
         } else {
-          url = makeWebSearch(rawURL)
+          url = makeWebSearch(rawURL, window.searchProvider)
         }
       }
 
@@ -211,7 +218,7 @@ class OmniBox extends HTMLElement {
     } else {
       finalItems.push(
         this.makeNavItem(
-          makeWebSearch(query),
+          makeWebSearch(query, window.searchProvider),
           `Search for "${query}" on Web`
         )
       )
@@ -331,55 +338,6 @@ class OmniBox extends HTMLElement {
    */
   convertURL (rawURL) {
   }
-}
-
-/**
- * @param {string} query
- */
-function makeHttp (query) {
-  return `http://${query}`
-}
-
-/**
- * @param {string} query
- */
-function makeHttps (query) {
-  return `https://${query}`
-}
-
-/**
- * @param {string} query
- */
-function makeWebSearch (query) {
-  const searchProvider = window.searchProvider // Initialized in script.js
-  return searchProvider.replaceAll(WEB_SEARCH_QUERY_PARAM, encodeURIComponent(query))
-}
-
-/**
- * @param {string} string
- */
-function isURL (string) {
-  try {
-    // localhost: is a valid url apparently!
-    if (isBareLocalhost(string)) return false
-    return !!new URL(string)
-  } catch {
-    return false
-  }
-}
-
-/**
- * @param {string} string
- */
-function looksLikeDomain (string) {
-  return !string.match(/\s/) && string.includes('.')
-}
-
-/**
- * @param {string} string
- */
-function isBareLocalhost (string) {
-  return string.match(/^localhost(:[0-9]+)?\/?$/)
 }
 
 customElements.define('omni-box', OmniBox)
