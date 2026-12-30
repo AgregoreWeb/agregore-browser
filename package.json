@@ -10,21 +10,11 @@
     "debug": "env NODE_ENV=debug electron --trace-uncaught .",
     "builder": "electron-builder build --publish never",
     "builder-all": "electron-builder build -mwl",
-    "lint": "standard --fix",
+    "lint": "eslint --fix && tsc --noEmit",
     "preversion": "npm run test",
     "postinstall": "npm run postversion && npm run download-extensions",
     "download-extensions": "node ./download-extensions.js",
     "postversion": "node ./update-versions.js"
-  },
-  "standard": {
-    "ignore": [
-      "bundle.js",
-      "bundle-markdown.js",
-      "bundle-json.js",
-      "bundle-gemini.js",
-      "extension-agregore-*/",
-      "version.js"
-    ]
   },
   "build": {
     "npmRebuild": false,
@@ -170,6 +160,7 @@
   },
   "homepage": "https://github.com/AgregoreWeb/agregore-browser#readme",
   "devDependencies": {
+    "@eslint/eslintrc": "^2.1.4",
     "@tsconfig/node20": "^20.1.8",
     "@types/compact-encoding": "^2.15.0",
     "@types/decompress": "^4.2.7",
@@ -179,7 +170,8 @@
     "electron": "38.8",
     "electron-builder": "^26.8.1",
     "standard": "^17.1.2",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0"
   },
   "dependencies": {
     "@roamhq/wrtc": "^0.8.0",
