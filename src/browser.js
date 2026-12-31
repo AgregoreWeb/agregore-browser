@@ -230,10 +230,17 @@ export class Browser extends ReadyResource {
     this.#windowManager.on('open', /** @param {import('./window.js').Window} window */ window => {
       this.#attachContextMenus(window)
       if (!window.rawFrame) {
-        const asBrowserView = this.#BrowserWindow.fromBrowserView(window.view)
-        asBrowserView?.on('focus', () => {
-          window.web.focus()
-        })
+        // `fromBrowserView` resolves the window hosting this view. In the
+        // current architecture every window owns its own view, so this used
+        // to attach a self-referential focus handler: window focus -> view
+        // focus -> frame blur -> refocus, a livelock on Electron 45. Only
+        // keep the handler when the view is hosted by a different window.
+        const owner = this.#BrowserWindow.fromBrowserView(window.view)
+        if (owner && owner !== window.window) {
+          owner.on('focus', () => {
+            window.web.focus()
+          })
+        }
       }
 
       window.web.setWindowOpenHandler(({ url, features, disposition }) => {
