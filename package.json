@@ -1,5 +1,5 @@
 {
-  "name": "agregore-browser",
+  "name": "agregore-browser-dev",
   "version": "2.24.0",
   "description": "A minimal web browser for the distributed web",
   "main": "src/main.cjs",
@@ -7,6 +7,7 @@
   "scripts": {
     "test": "node --test \"test/**/*.test.js\"",
     "test:electron": "xvfb-run --auto-servernum electron --no-sandbox test/electron/omni-box.electron.js",
+    "test:sw-llm": "xvfb-run --auto-servernum electron --no-sandbox test/electron/sw-llm.electron.js",
     "start": "electron .",
     "debug": "env NODE_ENV=debug electron --trace-uncaught .",
     "builder": "electron-builder build --publish never",
@@ -184,7 +185,7 @@
     "compact-encoding": "2.18",
     "decompress": "^4.2.1",
     "delay": "^6.0.0",
-    "electron-extended-webextensions": "^0.0.11",
+    "electron-extended-webextensions": "^1.0.0",
     "fs-extra": "^9.0.1",
     "gemini-fetch": "^2.1.1",
     "hyper-http-fetch": "^1.0.0",

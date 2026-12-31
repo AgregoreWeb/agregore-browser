@@ -1,8 +1,13 @@
-import { ipcMain as ElectronIpcMain, dialog as ElectronDialog } from 'electron'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /** @import {ConfigData} from './config.js' */
+
+// Lazy so that plain `node --test` runs (where 'electron' resolves to the
+// binary path, not a module) can import this file with injected bindings.
+const nodeRequire = createRequire(import.meta.url)
+const electronModules = () => nodeRequire('electron')
 
 /**
  * @typedef {object} ChatMessage
@@ -67,10 +72,71 @@ export class LLM {
    * @param {import('electron').IpcMain} [deps.ipcMain]
    * @param {import('./types.js').ElectronDialog} [deps.dialog]
    */
-  constructor ({ config, ipcMain = ElectronIpcMain, dialog = ElectronDialog }) {
+  constructor ({ config, ipcMain, dialog }) {
+    const electron = electronModules()
     this.#config = config
-    this.#ipcMain = ipcMain
-    this.#dialog = dialog
+    this.#ipcMain = ipcMain ?? electron.ipcMain
+    this.#dialog = dialog ?? electron.dialog
+  }
+
+  /**
+   * Build the channel => handler map shared by renderers (via `ipcMain`) and
+   * service workers (via `ServiceWorkerMain.ipc`). Handlers have the
+   * `(event, ...args)` signature both IPC surfaces expect.
+   */
+  #ipcHandlers () {
+    /** @type {Record<string, (event: any, ...args: any[]) => Promise<any>>} */
+    const handlers = {
+      'llm-supported': async () => {
+        if (!this.#config.llm.enabled) return false
+        return this.isSupported()
+      },
+
+      'llm-chat': async (event, args) => {
+        if (!this.#config.llm.enabled) return Promise.reject(new Error('LLM API is disabled'))
+        return this.chat(args)
+      },
+
+      'llm-complete': async (event, args) => {
+        if (!this.#config.llm.enabled) return Promise.reject(new Error('LLM API is disabled'))
+        return this.complete(args)
+      },
+
+      'llm-chat-stream': async (event, args) => {
+        if (!this.#config.llm.enabled) return Promise.reject(new Error('LLM API is disabled'))
+        const id = this.#streamId++
+        const iterator = this.chatStream(args)
+        this.#inProgress.set(id, iterator)
+        return { id }
+      },
+
+      'llm-complete-stream': async (event, args) => {
+        if (!this.#config.llm.enabled) return Promise.reject(new Error('LLM API is disabled'))
+        const id = this.#streamId++
+        const iterator = this.completeStream(args)
+        this.#inProgress.set(id, iterator)
+        return { id }
+      },
+
+      'llm-iterate-next': async (event, args) => {
+        const { id } = args
+        const iterator = this.#inProgress.get(id)
+        if (!iterator) throw new Error('Unknown Iterator')
+        const { done, value } = await iterator.next()
+        if (done) this.#inProgress.delete(id)
+        return { done, value }
+      },
+
+      'llm-iterate-return': async (event, args) => {
+        const { id } = args
+        const iterator = this.#inProgress.get(id)
+        if (!iterator) return
+        // `return` is optional on the AsyncIterator type but always present on
+        // the generators we store here.
+        await iterator.return?.()
+      }
+    }
+    return handlers
   }
 
   /**
@@ -80,53 +146,46 @@ export class LLM {
     if (this.#handlersRegistered) return
     this.#handlersRegistered = true
 
-    this.#ipcMain.handle('llm-supported', async (event) => {
-      if (!this.#config.llm.enabled) return false
-      return this.isSupported()
-    })
+    for (const [channel, handler] of Object.entries(this.#ipcHandlers())) {
+      this.#ipcMain.handle(channel, handler)
+    }
+  }
 
-    this.#ipcMain.handle('llm-chat', async (event, args) => {
-      if (!this.#config.llm.enabled) return Promise.reject(new Error('LLM API is disabled'))
-      return this.chat(args)
-    })
+  /**
+   * Mirror the LLM IPC handlers onto service workers. Service worker IPC is
+   * not served by `ipcMain`; each running worker has its own
+   * `ServiceWorkerMain.ipc` surface that handlers must be registered on.
+   * Workers can stop and respawn with a new version ID, so handlers are
+   * (re-)attached whenever a worker starts running.
+   *
+   * @param {import('electron').Session} session
+   */
+  addServiceWorkerIPC (session) {
+    const serviceWorkers = session.serviceWorkers
+    if (!serviceWorkers) return
 
-    this.#ipcMain.handle('llm-complete', async (event, args) => {
-      if (!this.#config.llm.enabled) return Promise.reject(new Error('LLM API is disabled'))
-      return this.complete(args)
-    })
+    const attach = (/** @type {number} */ versionId) => {
+      const sw = serviceWorkers.getWorkerFromVersionID(versionId)
+      if (!sw) return
+      for (const [channel, handler] of Object.entries(this.#ipcHandlers())) {
+        sw.ipc.handle(channel, handler)
+      }
+    }
 
-    this.#ipcMain.handle('llm-chat-stream', async (event, args) => {
-      if (!this.#config.llm.enabled) return Promise.reject(new Error('LLM API is disabled'))
-      const id = this.#streamId++
-      const iterator = this.chatStream(args)
-      this.#inProgress.set(id, iterator)
-      return { id }
-    })
+    // Attach to workers that are already running.
+    for (const { versionId } of Object.values(serviceWorkers.getAllRunning())) {
+      attach(versionId)
+    }
 
-    this.#ipcMain.handle('llm-complete-stream', async (event, args) => {
-      if (!this.#config.llm.enabled) return Promise.reject(new Error('LLM API is disabled'))
-      const id = this.#streamId++
-      const iterator = this.completeStream(args)
-      this.#inProgress.set(id, iterator)
-      return { id }
+    // ...and to workers that start later (including respawns).
+    serviceWorkers.on('running-status-changed', (details) => {
+      if (details.runningStatus !== 'running') return
+      attach(details.versionId)
     })
-
-    this.#ipcMain.handle('llm-iterate-next', async (event, args) => {
-      const { id } = args
-      const iterator = this.#inProgress.get(id)
-      if (!iterator) throw new Error('Unknown Iterator')
-      const { done, value } = await iterator.next()
-      if (done) this.#inProgress.delete(id)
-      return { done, value }
-    })
-
-    this.#ipcMain.handle('llm-iterate-return', async (event, args) => {
-      const { id } = args
-      const iterator = this.#inProgress.get(id)
-      if (!iterator) return
-      // `return` is optional on the AsyncIterator type but always present on
-      // the generators we store here.
-      await iterator.return?.()
+    serviceWorkers.on('registration-completed', (event, details) => {
+      for (const { versionId, scope } of Object.values(serviceWorkers.getAllRunning())) {
+        if (scope === details.scope) attach(versionId)
+      }
     })
   }
 

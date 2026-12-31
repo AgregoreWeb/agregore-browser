@@ -306,6 +306,7 @@ export class Browser extends ReadyResource {
     const webSession = this.#session.fromPartition(WEB_PARTITION)
 
     this.#llm.addPreloads(webSession)
+    this.#llm.addServiceWorkerIPC(webSession)
     this.#config.addPreloads(webSession)
     addSiteTrackerPreloads(webSession)
 

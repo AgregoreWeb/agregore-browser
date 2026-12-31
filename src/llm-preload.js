@@ -3,7 +3,9 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron')
 const iteratorMaps = new Map()
 let iteratorId = 1
 
-contextBridge.exposeInMainWorld('_agregoreLLM', {
+const isServiceWorker = process.type === 'service-worker'
+
+const api = {
   chat,
   complete,
   chatStream,
@@ -11,9 +13,23 @@ contextBridge.exposeInMainWorld('_agregoreLLM', {
   iteratorNext,
   iteratorReturn,
   isSupported: () => ipcRenderer.invoke('llm-supported')
-})
+}
 
-webFrame.executeJavaScript(`(${setUpGlobal.toString()})()`)
+contextBridge.exposeInMainWorld('_agregoreLLM', api)
+
+if (isServiceWorker) {
+  // Service workers have no `webFrame`; `executeInMainWorld` is the
+  // equivalent way to install globals in the worker's main world. It is
+  // experimental in Electron 45, so warn loudly if it's missing rather than
+  // exposing closure-based shims that wouldn't survive the realm boundary.
+  if (typeof contextBridge.executeInMainWorld === 'function') {
+    contextBridge.executeInMainWorld({ func: setUpGlobal })
+  } else {
+    console.warn('llm-preload: contextBridge.executeInMainWorld unavailable; global `llm` not installed in service worker')
+  }
+} else {
+  webFrame.executeJavaScript(`(${setUpGlobal.toString()})()`)
+}
 
 function setUpGlobal () {
   globalThis.llm = {
