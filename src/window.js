@@ -9,8 +9,6 @@ import EventEmitter from 'node:events'
 import { fileURLToPath } from 'node:url'
 
 import fs from 'fs-extra'
-import PQueue from 'p-queue'
-import delay from 'delay'
 
 const IS_DEBUG = process.env.NODE_ENV === 'debug'
 
@@ -97,12 +95,6 @@ async function * DEFAULT_SEARCH () {
 async function DEFAULT_LIST_ACTIONS () {
   return []
 }
-
-// How long to wait before showing windows
-const SHOW_DELAY = 200
-
-// Used to only show one window at a time
-const showQueue = new PQueue({ concurrency: 1 })
 
 /** @typedef {(url?:string, options?: OpenWindowOptions) => Promise<Window>|Window} CreateWindowFN */
 
@@ -447,7 +439,11 @@ export class Window extends EventEmitter {
       vibrancy: 'dark',
       backgroundMaterial: 'mica',
       // transparent: true,
-      show: false,
+      // Auto-resizing windows (extension popups) are sized by their content,
+      // so keep them hidden until the page is ready to avoid a flash at the
+      // wrong size. Regular windows must be created visible — see the note
+      // below about Electron's Wayland backend.
+      show: !autoResize,
       icon: LOGO_FILE,
       ...opts
     })
@@ -482,6 +478,7 @@ export class Window extends EventEmitter {
     })
 
     if (autoResize) {
+      this.web.once('dom-ready', () => this.window.show())
       let reloaded = false
       this.web.on('preferred-size-changed', (event, preferredSize) => {
         const { width, height } = preferredSize
@@ -548,30 +545,11 @@ export class Window extends EventEmitter {
       }
     })
 
-    // Show the window as soon as there is something worth seeing. The page's
-    // dom-ready is the fast path, but we also need fallbacks: a navigation
-    // that fails outright, a renderer that dies, or content that never
-    // commits at all (e.g. a protocol handler that stalls) would otherwise
-    // leave the window permanently invisible.
-    let shown = false
-    const showWindow = () => {
-      if (shown) return
-      shown = true
-      showQueue.add(async () => {
-        await this.window.show()
-        await delay(SHOW_DELAY)
-      })
-    }
-
-    this.web.once('dom-ready', showWindow)
-    this.web.once('did-fail-load', (event, errorCode, errorDesc, validatedURL, isMainFrame) => {
-      // Only main-frame failures count; -3 is an aborted navigation.
-      if (!isMainFrame || errorCode === -3) return
-      showWindow()
-    })
-    this.web.once('render-process-gone', showWindow)
-    // Final fallback: the frame chrome is ready even if page content stalls.
-    this.window.webContents.once('dom-ready', showWindow)
+    // Windows are created visible (no `show: false` + deferred show())
+    // because Electron's Wayland backend (regression since 37.9,
+    // electron#48859) never commits/maps surfaces for windows that are
+    // created hidden and shown later. This may flash the empty frame
+    // briefly on load.
     this.window.on('close', () => {
       // @ts-ignore It exists! Fixed a memory leak.
       this.web.destroy()
