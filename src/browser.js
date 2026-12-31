@@ -133,6 +133,8 @@ export class Browser extends ReadyResource {
   /** @type {WindowManager | null} */ #windowManager
   /** @type {Extensions | null} */ #extensions
   /** @type {import('./localsites.js').LocalSiteTracker} */ #tracker
+  /** @type {ReturnType<typeof setTimeout> | null} */ #settleTimer = null
+  /** @type {(() => void) | null} */ #settleResolve = null
 
   /**
    * Command-line switches, devtools hook and process-level handlers.
@@ -193,6 +195,10 @@ export class Browser extends ReadyResource {
       e.preventDefault()
       // Fallback to quit if quitting takes too long
       setTimeout(() => this.#app.exit(0), 20000)
+      // The "wait for windows to settle" delay in #onReady blocks
+      // ready-resource's close() (it awaits _open before _close), which would
+      // stall quit for up to two minutes. Cancel it as soon as quit starts.
+      this.#cancelSettle()
       try {
         await this.close()
       } finally {
@@ -284,6 +290,20 @@ export class Browser extends ReadyResource {
     await this.#windowManager?.close()
     await this.#protocols.close()
     await this.#tracker.close()
+  }
+
+  /**
+   * Cancel the deferred default-protocol-handler registration ("windows to
+   * settle" delay) so a quit request doesn't block on it.
+   */
+  #cancelSettle () {
+    if (this.#settleTimer) {
+      clearTimeout(this.#settleTimer)
+      this.#settleTimer = null
+    }
+    const resolve = this.#settleResolve
+    this.#settleResolve = null
+    resolve?.()
   }
 
   /** The big "app is ready" wiring, lifted from the original `onready()`. */
@@ -404,7 +424,15 @@ export class Browser extends ReadyResource {
 
     console.log('Waiting for windows to settle')
 
-    await new Promise((resolve) => setTimeout(resolve, REGISTRATION_DELAY))
+    await new Promise((resolve) => {
+      const settle = () => resolve(undefined)
+      this.#settleResolve = settle
+      this.#settleTimer = setTimeout(() => {
+        this.#settleTimer = null
+        this.#settleResolve = null
+        settle()
+      }, REGISTRATION_DELAY)
+    })
 
     this.#protocols.setAsDefaultProtocolClient()
 
