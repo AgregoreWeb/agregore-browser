@@ -161,12 +161,44 @@ export class Extensions extends EventEmitter {
   }
 
   /**
+   * Get an extension by its install folder name (the basename of its load
+   * path, e.g. `agregore-renderer`). More machine-readable than the manifest
+   * `name`, which is meant for humans and may contain spaces/capitalization.
+   *
+   * @param {string} folderName
+   * @returns {Promise<Extension?>}
+   */
+  async byFolderName (folderName) {
+    return this.all.find((extension) => path.basename(extension.path) === folderName) ?? null
+  }
+
+  /**
    *
    * @param {string} name
    * @returns {Promise<import('electron').WebContents?>}
    */
   async getBackgroundPageByName (name) {
     const extension = await this.byName(name)
+    return this.#getBackgroundPage(extension)
+  }
+
+  /**
+   * Like `getBackgroundPageByName`, but matches on the install folder name
+   * (see {@link Extensions.byFolderName}).
+   *
+   * @param {string} folderName
+   * @returns {Promise<import('electron').WebContents?>}
+   */
+  async getBackgroundPageByFolderName (folderName) {
+    const extension = await this.byFolderName(folderName)
+    return this.#getBackgroundPage(extension)
+  }
+
+  /**
+   * @param {Extension?} extension
+   * @returns {Promise<import('electron').WebContents?>}
+   */
+  async #getBackgroundPage (extension) {
     if (!extension) return null
     return this.extensions.getBackgroundPage(extension.id)
   }

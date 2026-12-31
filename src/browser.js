@@ -241,7 +241,15 @@ export class Browser extends ReadyResource {
     this.#windowManager = new this.#WindowManager({
       config: this.#config.data,
       onSearch: (...args) => this.#history.search(...args),
-      listActions: async (...args) => this.#extensions ? this.#extensions.listActions(...args) : []
+      listActions: async (...args) => this.#extensions ? this.#extensions.listActions(...args) : [],
+      // Enable reader mode via the agregore-renderer extension's background
+      // page, which exposes `window.injectIntoTab(tabId)` globally
+      restoreReaderMode: async (window) => {
+        if (!this.#extensions) return
+        const bgPage = await this.#extensions.getBackgroundPageByFolderName('agregore-renderer')
+        if (!bgPage) throw new Error('Agregore Renderer extension background page not found')
+        await bgPage.executeJavaScript(`window.injectIntoTab(${window.web.id})`)
+      }
     })
 
     this.#app.on('second-instance', (event, argv, workingDirectory) => {

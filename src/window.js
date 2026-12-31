@@ -104,6 +104,7 @@ async function DEFAULT_LIST_ACTIONS () {
  * @property {[number,number]} position
  * @property {[number, number]} size
  * @property {number} scrollOffset
+ * @property {boolean} [readerMode]
 */
 
 /**
@@ -111,6 +112,7 @@ async function DEFAULT_LIST_ACTIONS () {
  * @property {import('./config.js').ConfigData} config
  * @property {typeof import('./history.js').search} [onSearch]
  * @property {(win: Window) => Promise<import('./extensions/index.js').ActionItem[]>} [listActions]
+ * @property {(win: Window) => Promise<void>} [restoreReaderMode]
  * @property {string} [persistTo]
  * @property {number} [saverInterval]
  * @property {import('electron').App} [app]
@@ -170,6 +172,7 @@ export class WindowManager extends EventEmitter {
     config,
     onSearch = DEFAULT_SEARCH,
     listActions = DEFAULT_LIST_ACTIONS,
+    restoreReaderMode = async () => {},
     persistTo,
     saverInterval = DEFAULT_SAVE_INTERVAL,
     app = ElectronApp,
@@ -185,6 +188,7 @@ export class WindowManager extends EventEmitter {
     this.windows = new Set()
     this.onSearch = onSearch
     this.listActions = listActions
+    this.restoreReaderMode = restoreReaderMode
     this.persistTo = persistTo ?? path.join(app.getPath('userData'), 'lastOpened.json')
     this.saverTimer = null
     this.saverInterval = saverInterval
@@ -310,7 +314,9 @@ export class WindowManager extends EventEmitter {
       const position = window.window.getPosition()
       const size = window.window.getSize()
       const scrollOffset = await window.web.executeJavaScript('window.pageYOffset')
-      urls.push({ url, position, size, scrollOffset })
+      const readerMode = await window.web.executeJavaScript('!!window.AGREGORE_IN_READER_MODE')
+        .catch(() => false)
+      urls.push({ url, position, size, scrollOffset, readerMode })
     }))
 
     if (urls.length === 1) urls = []
@@ -327,7 +333,7 @@ export class WindowManager extends EventEmitter {
         noFocus: true
       }
 
-      const { url, position, size, scrollOffset } = info
+      const { url, position, size, scrollOffset, readerMode } = info
 
       options.url = url
 
@@ -345,11 +351,38 @@ export class WindowManager extends EventEmitter {
 
       const window = this.open(options)
 
-      if (scrollOffset) {
-        window.web.once('dom-ready', () => {
-          // Wait a bit the JS to settle down
-          const scrollCode = `setTimeout(()=>window.scrollTo(0, ${scrollOffset}), 100)`
-          window.web.executeJavaScript(scrollCode)
+      if (scrollOffset || readerMode) {
+        window.web.once('dom-ready', async () => {
+          if (readerMode) {
+            // Reader mode replaces the document, so it has to run before
+            // restoring the scroll offset (which was saved for the reader view)
+            try {
+              await this.restoreReaderMode(window)
+            } catch (e) {
+              console.error('Could not restore reader mode', e.stack)
+            }
+          }
+          if (!scrollOffset) return
+          if (!readerMode) {
+            // Wait a bit the JS to settle down
+            const scrollCode = `setTimeout(()=>window.scrollTo(0, ${scrollOffset}), 100)`
+            await window.web.executeJavaScript(scrollCode).catch(() => {})
+            return
+          }
+          // On big pages the reader conversion (parsing + document.write)
+          // takes a while and wipes any scroll applied before it finishes,
+          // so wait for renderPage to complete (it sets the marker) first
+          const deadline = Date.now() + 10000
+          const waitForReader = async () => {
+            const done = await window.web.executeJavaScript('!!window.AGREGORE_IN_READER_MODE').catch(() => true)
+            if (done || Date.now() > deadline) {
+              const scrollCode = `setTimeout(()=>window.scrollTo(0, ${scrollOffset}), 100)`
+              await window.web.executeJavaScript(scrollCode).catch(() => {})
+              return
+            }
+            setTimeout(waitForReader, 100)
+          }
+          waitForReader()
         })
       }
 
