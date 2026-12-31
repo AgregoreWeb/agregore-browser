@@ -60,6 +60,7 @@ const { join } = path
  * @property {string} defaultPage
  * @property {boolean} autoHideMenuBar
  * @property {string} searchProvider
+ * @property {'auto' | boolean} gpuWorkarounds
  * @property {HyperOptions} hyperOptions
  * @property {object} [hyperHttpOptions]
  * @property {BTOptions} btOptions
@@ -323,6 +324,12 @@ export class Config {
       defaultPage: DEFAULT_PAGE,
       autoHideMenuBar: false,
       searchProvider: DEFAULT_SEARCH_PROVIDER,
+
+      // ARM64 Linux GPU workarounds (Vulkan/ANGLE flags that help some Mali
+      // boards). 'auto' enables them only when the device tree identifies a
+      // Pine64 board; set true/false to force on/off. See
+      // docs/GPU-Acceleration.md.
+      gpuWorkarounds: 'auto',
 
       // All options here: https://github.com/datproject/sdk/#const-hypercore-hyperdrive-resolvename-keypair-derivesecret-registerextension-close--await-sdkopts
       hyperOptions: {

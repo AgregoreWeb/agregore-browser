@@ -15,6 +15,7 @@ import { LLM } from './llm.js'
 import { Config } from './config.js'
 import { version } from './version.js'
 import { LocalSiteTracker, registerSiteTrackerRPC, addPreloads as addSiteTrackerPreloads } from './localsites.js'
+import { isPine64 } from './platform.js'
 
 /**
  * @typedef {import('./types.js').ElectronApp} ElectronApp
@@ -167,7 +168,11 @@ export class Browser extends ReadyResource {
 
     if (os.platform() === 'linux') {
       this.#app.commandLine.appendSwitch('ozone-platform', 'wayland')
-      if (os.arch() === 'arm64') {
+      if (os.arch() === 'arm64' && this.#shouldUseGpuWorkarounds()) {
+        // Workarounds tuned for Pine64's Mali GPUs (PinePhone). On boards
+        // where the Vulkan stack is broken (e.g. Mali CSF + panfrost) these
+        // flags can kill the GPU process, so gate them behind the
+        // `gpuWorkarounds` config (see docs/GPU-Acceleration.md).
         // Try to use the GPU for video decode on Pinephone
         this.#app.commandLine.appendSwitch('enable-accelerated-video-decode')
         this.#app.commandLine.appendSwitch('ignore-gpu-blacklist')
@@ -179,6 +184,18 @@ export class Browser extends ReadyResource {
 
     // Experimental web platform features, such as the FileSystem API
     this.#app.commandLine.appendSwitch('enable-experimental-web-platform-features')
+  }
+
+  /**
+   * Resolve the `gpuWorkarounds` config: 'auto' enables the ARM64 Mali
+   * workaround switches only on Pine64 boards (device-tree detection).
+   *
+   * @returns {boolean}
+   */
+  #shouldUseGpuWorkarounds () {
+    const setting = this.#config.data.gpuWorkarounds
+    if (typeof setting === 'boolean') return setting
+    return isPine64()
   }
 
   /** App lifecycle event handlers that are wired up eagerly. */
